@@ -89,6 +89,12 @@ async function callApi(action, payload) {
   return data;
 }
 // ====================================================================
+// NEW: change this to any new value (e.g. today's date) every time
+// index.html is updated. The app compares it with the copy on the
+// server, and if they differ it shows an "Update now" bar, because an
+// installed app (Play Store or home-screen) has no refresh button and
+// can keep showing an old version until it is fully closed.
+const APP_VERSION = '2026-12-19-2';
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const COLORS = {
   paper: '#E7E6D9', paperLight: '#F4F3EA', ink: '#1E2A3A',
@@ -288,6 +294,24 @@ function App() {
   const [showMenu, setShowMenu] = useState(false);
   const [error, setError] = useState('');
   const [installPrompt, setInstallPrompt] = useState(null);
+  // NEW: true when the server has a newer index.html than the one
+  // running now (see APP_VERSION above).
+  const [updateReady, setUpdateReady] = useState(false);
+  useEffect(() => {
+    function checkForUpdate() {
+      fetch('index.html?check=' + Date.now(), { cache: 'no-store' })
+        .then(function(r) { return r.ok ? r.text() : ''; })
+        .then(function(text) {
+          const m = text.match(/const APP_VERSION = '([^']+)'/);
+          if (m && m[1] !== APP_VERSION) setUpdateReady(true);
+        })
+        .catch(function() {});
+    }
+    checkForUpdate();
+    function onVisible() { if (document.visibilityState === 'visible') checkForUpdate(); }
+    document.addEventListener('visibilitychange', onVisible);
+    return function() { document.removeEventListener('visibilitychange', onVisible); };
+  }, []);
   // NEW: after the tutor's very first student is added, we show a
   // prompt nudging them to add the rest of their class right away,
   // instead of leaving with just one student on file.
@@ -1046,6 +1070,11 @@ function App() {
         ) : null
         )
       ),
+      updateReady ? h('button', {
+        onClick: () => window.location.reload(),
+        style: { backgroundColor: COLORS.greenInk, color: COLORS.paperLight },
+        className: 'w-full rounded-lg py-2.5 text-sm font-medium mb-5'
+      }, '✨ A new version is ready. Tap to update') : null,
       installPrompt ? h('button', {
         onClick: handleInstallClick,
         style: { backgroundColor: COLORS.ink, color: COLORS.paperLight },
