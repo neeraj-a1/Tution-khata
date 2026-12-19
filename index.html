@@ -725,6 +725,25 @@ function App() {
     const waPhone = digits.length === 10 ? '91' + digits : digits;
     window.open('https://wa.me/' + waPhone + '?text=' + encodeURIComponent(msg), '_blank');
   }
+  // NEW: deletes a student for good, together with all of their
+  // payment records (the payments table is set to delete a student's
+  // rows automatically when the student is deleted). Asked for by
+  // Neeraj, since there was no way to remove a student who left. The
+  // confirm() in EditMemberModal is the only way to reach this.
+  async function deleteMember(memberId) {
+    const res = await callApi('delete_member', {
+      tutor_id: tutorId, session_token: localStorage.getItem('session_token'),
+      member_id: memberId,
+    });
+    if (res.error) return res.error;
+    setMembers(members.filter(m => m.id !== memberId));
+    const next = {};
+    Object.keys(payments).forEach(function(k) { if (payments[k].member_id !== memberId) next[k] = payments[k]; });
+    setPayments(next);
+    if (expandedHistory === memberId) setExpandedHistory(null);
+    setEditingMember(null);
+    return null;
+  }
   async function unmarkPaid(memberId, mk) {
     await callApi('unmark_paid', {
       tutor_id: tutorId, session_token: localStorage.getItem('session_token'),
@@ -1058,7 +1077,7 @@ function App() {
     // same or similar fee across a class, so this saves re-typing it
     // for every single student.
     showAdd ? h(AddMemberModal, { onClose: () => setShowAdd(false), onAdd: addMember, colors: COLORS, defaultFee: members.length ? String(members[members.length - 1].fee) : '' }) : null,
-    editingMember ? h(EditMemberModal, { member: editingMember, onClose: () => setEditingMember(null), onSave: editMember, colors: COLORS }) : null,
+    editingMember ? h(EditMemberModal, { member: editingMember, onClose: () => setEditingMember(null), onSave: editMember, onDelete: deleteMember, colors: COLORS }) : null,
     remindQueue ? h(RemindAllModal, { queue: remindQueue, onClose: () => setRemindQueue(null), onSend: sendReminder, colors: COLORS }) : null,
     editingProfile ? h(ProfileEditModal, { profile: profile, onClose: () => setEditingProfile(false), onSave: updateProfile, colors: COLORS }) : null,
     markPaidFor ? h(MarkPaidModal, {
@@ -1831,7 +1850,8 @@ function AddMemberModal(props) {
   );
 }
 function EditMemberModal(props) {
-  const member = props.member, onClose = props.onClose, onSave = props.onSave, colors = props.colors;
+  const member = props.member, onClose = props.onClose, onSave = props.onSave, onDelete = props.onDelete, colors = props.colors;
+  const [deleting, setDeleting] = useState(false);
   const [name, setName] = useState(member.name);
   const [phone, setPhone] = useState(member.phone);
   const [fee, setFee] = useState(String(member.fee));
@@ -1855,6 +1875,16 @@ function EditMemberModal(props) {
     setLocalError('');
     const errMsg = await onSave(member.id, name.trim(), phone, fee, photo, studentClass.trim(), parentName.trim());
     setSubmitting(false);
+    if (errMsg) setLocalError(errMsg);
+  }
+  // NEW: delete this student. Asks first, because it cannot be undone.
+  async function handleDelete() {
+    const ok = window.confirm('Delete ' + member.name + ' from your register?\n\nThis also deletes all of their payment records. It cannot be undone.\n\nTip: tap ⋯ → Download backup first if you want a copy.');
+    if (!ok) return;
+    setDeleting(true);
+    setLocalError('');
+    const errMsg = await onDelete(member.id);
+    setDeleting(false);
     if (errMsg) setLocalError(errMsg);
   }
   return h('div', { className: 'fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 p-4' },
@@ -1901,7 +1931,13 @@ function EditMemberModal(props) {
         onClick: handleSubmit,
         style: { backgroundColor: colors.ink, color: colors.paperLight, opacity: (canSave && !submitting) ? 1 : 0.5 },
         className: 'w-full rounded-md py-2.5 text-sm font-medium'
-      }, submitting ? 'Saving…' : 'Save changes')
+      }, submitting ? 'Saving…' : 'Save changes'),
+      h('button', {
+        disabled: deleting || submitting,
+        onClick: handleDelete,
+        style: { color: colors.redInk, opacity: (deleting || submitting) ? 0.5 : 1 },
+        className: 'w-full text-xs py-2 mt-3 hover:underline'
+      }, deleting ? 'Deleting…' : 'Delete this student')
     )
   );
 }
