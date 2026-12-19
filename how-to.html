@@ -119,6 +119,8 @@
   .due{color:var(--redInk);font-weight:600;}
   .foot{color:var(--inkSoft);font-size:13px;text-align:center;margin-top:28px;}
   a{color:var(--redInk);}
+  .vidbtn{display:inline-block;margin:0 0 10px 0;padding:8px 14px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:#F4F3EA;font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+  .vid{display:block;width:100%;max-height:78vh;object-fit:contain;border-radius:8px;background:#1E2A3A;margin:0 0 10px 0;}
 </style>
 </head>
 <body>
@@ -144,6 +146,7 @@
   <details>
     <summary><span class="icon">✍️</span>Make your register (sign up)<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="sign-up">▶ Watch video (29 sec)</button>
       <ol>
         <li>Open <b>tuitionkhata.in</b>.</li>
         <li>Tap <span class="btnname">Set up your free register</span>.</li>
@@ -163,6 +166,7 @@
   <details>
     <summary><span class="icon">📲</span>Put the app on your home screen<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="install-app">▶ Watch video (16 sec)</button>
       <p>Then you can open it with one tap, like any other app.</p>
       <ol>
         <li>If you see the button <span class="btnname">📲 Install App on this device</span> at the top, tap it.</li>
@@ -175,6 +179,7 @@
   <details>
     <summary><span class="icon">👀</span>The example student<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="example-student">▶ Watch video (19 sec)</button>
       <p>A new register shows an example student called <b>Aarav Mehta</b>. He is not real.</p>
       <p>Tap <span class="btnname">👀 See what a reminder looks like</span>. You will see the WhatsApp message that parents get. Nothing is sent.</p>
       <p>The example goes away when you add your first real student.</p>
@@ -184,6 +189,7 @@
   <details>
     <summary><span class="icon">✅</span>The “Get started” list<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="get-started-list">▶ Watch video (22 sec)</button>
       <p>At the top you will see a short list:</p>
       <ul>
         <li>Add 3 students</li>
@@ -199,6 +205,7 @@
   <details>
     <summary><span class="icon">💳</span>Add your UPI ID (so parents can pay you)<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="add-upi-id">▶ Watch video (23 sec)</button>
       <ol>
         <li>Tap the <b>⋯</b> button at the top right.</li>
         <li>Tap <b>Edit profile</b>.</li>
@@ -213,6 +220,7 @@
   <details>
     <summary><span class="icon">📱</span>Other ways to get paid (mobile number, QR photo)<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="other-ways-to-get-paid">▶ Watch video (29 sec)</button>
       <p>These are optional. You find them in <b>⋯ → Edit profile</b>.</p>
       <p><b>UPI-linked mobile number</b></p>
       <ul>
@@ -234,6 +242,7 @@
   <details>
     <summary><span class="icon">💵</span>I take cash. Can I still use it?<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="cash">▶ Watch video (22 sec)</button>
       <p>Yes. You don’t need any payment details.</p>
       <p>Without them, the reminder asks the parent to pay in the usual way. You can still mark fees as paid and keep your full record.</p>
     </div>
@@ -245,6 +254,7 @@
   <details>
     <summary><span class="icon">➕</span>Add a student<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="add-student">▶ Watch video (34 sec)</button>
       <ol>
         <li>Tap <span class="btnname">+ Add Student</span> at the bottom.</li>
         <li>Type the <b>student’s name</b>.</li>
@@ -262,6 +272,7 @@
   <details>
     <summary><span class="icon">📅</span>“Student since”: old months<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="student-since">▶ Watch video (22 sec)</button>
       <p>The app counts the fee for every month from <b>Student since</b> until this month.</p>
       <p>Example: you pick <b>September</b>. It is now <b>December</b>. The app shows 4 months: September, October, November, December.</p>
       <p>Did the parent already pay some of those months? Mark them as paid (see <b>Mark a fee as paid</b> below).</p>
@@ -271,6 +282,7 @@
   <details>
     <summary><span class="icon">🪪</span>Read a student card<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="read-student-card">▶ Watch video (19 sec)</button>
       <p>Each student has a card. It shows:</p>
       <ul>
         <li>The name, the parent’s number and the class.</li>
@@ -284,6 +296,7 @@
   <details>
     <summary><span class="icon">✏️</span>Change a student’s details or fee<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="edit-student">▶ Watch video (14 sec)</button>
       <ol>
         <li>Tap <b>Edit</b> next to the student’s name.</li>
         <li>Change what you need.</li>
@@ -297,6 +310,7 @@
   <details>
     <summary><span class="icon">🗑️</span>Delete a student who left<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="delete-student">▶ Watch video (16 sec)</button>
       <ol>
         <li>Tap <b>Edit</b> next to the student’s name.</li>
         <li>Scroll down. Tap <b>Delete this student</b> (in red).</li>
@@ -310,6 +324,7 @@
   <details>
     <summary><span class="icon">🔍</span>Find a student fast<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="find-student">▶ Watch video (17 sec)</button>
       <p>When you have more than 5 students, a search box shows up.</p>
       <p>Type a student’s name, class, parent’s name or phone number.</p>
     </div>
@@ -318,6 +333,7 @@
   <details>
     <summary><span class="icon">📋</span>Cards or Table view<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="cards-or-table">▶ Watch video (16 sec)</button>
       <p>Two buttons sit above your students:</p>
       <ul>
         <li><b>Cards</b>: one big card per student, with all the buttons.</li>
@@ -333,6 +349,7 @@
   <details>
     <summary><span class="icon">💬</span>Send a fee reminder on WhatsApp<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="send-reminder">▶ Watch video (16 sec)</button>
       <ol>
         <li>Find a student with a red <span class="due">DUE</span> stamp.</li>
         <li>Tap <span class="btnname">Remind on WhatsApp</span>.</li>
@@ -354,6 +371,7 @@
   <details>
     <summary><span class="icon">📣</span>Remind everyone at once (Remind All Pending)<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="remind-all">▶ Watch video (26 sec)</button>
       <p>Use this at the start of the month.</p>
       <ol>
         <li>Tap the red button <span class="btnname">💬 Remind All Pending</span>. The number shows how many students owe fees.</li>
@@ -371,6 +389,7 @@
   <details>
     <summary><span class="icon">🖼️</span>Only have a QR photo? Attach it<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="attach-qr-photo">▶ Watch video (22 sec)</button>
       <p>This is only for tutors who added a QR photo but no UPI ID.</p>
       <p>The app cannot attach the photo by itself. So:</p>
       <ol>
@@ -386,6 +405,7 @@
   <details>
     <summary><span class="icon">👪</span>What does the parent see?<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="parent-view">▶ Watch video (21 sec)</button>
       <p>The parent gets your message on WhatsApp.</p>
       <p>They tap the payment link. A simple page opens with:</p>
       <ul>
@@ -402,6 +422,7 @@
   <details>
     <summary><span class="icon">▦</span>Show a QR code to a parent in person<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="show-qr">▶ Watch video (17 sec)</button>
       <p>Is the parent with you? Let them scan from your phone.</p>
       <ol>
         <li>Tap <span class="btnname">▦ Show payment QR</span> on the student’s card.</li>
@@ -420,6 +441,7 @@
   <details>
     <summary><span class="icon">✔️</span>Mark a fee as paid<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="mark-paid">▶ Watch video (25 sec)</button>
       <ol>
         <li>Check your bank or UPI app. Make sure the money came.</li>
         <li>Tap <span class="btnname">Mark Paid</span> on the student’s card.</li>
@@ -434,6 +456,7 @@
   <details>
     <summary><span class="icon">🧾</span>Send a receipt to the parent<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="send-receipt">▶ Watch video (14 sec)</button>
       <ol>
         <li>Tap <b>View history</b> on the student’s card.</li>
         <li>Find the paid month.</li>
@@ -447,6 +470,7 @@
   <details>
     <summary><span class="icon">📜</span>See payment history<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="payment-history">▶ Watch video (20 sec)</button>
       <p>Tap <b>View history</b> on a student’s card.</p>
       <p>You see every month since the student started:</p>
       <ul>
@@ -461,6 +485,7 @@
   <details>
     <summary><span class="icon">↩️</span>Marked paid by mistake? Undo it<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="undo-paid">▶ Watch video (10 sec)</button>
       <ol>
         <li>Tap <b>View history</b> on the student’s card.</li>
         <li>Find the month.</li>
@@ -473,6 +498,7 @@
   <details>
     <summary><span class="icon">💰</span>This month’s total<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="month-total">▶ Watch video (18 sec)</button>
       <p>Near the top you see <b>This month</b>:</p>
       <ul>
         <li><span class="paid">₹ collected</span>: fees paid for this month.</li>
@@ -488,6 +514,7 @@
   <details>
     <summary><span class="icon">💾</span>Download a backup<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="download-backup">▶ Watch video (15 sec)</button>
       <ol>
         <li>Tap the <b>⋯</b> button at the top right.</li>
         <li>Tap <b>Download backup</b>.</li>
@@ -501,6 +528,7 @@
   <details>
     <summary><span class="icon">👤</span>Change your name or numbers<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="edit-profile">▶ Watch video (16 sec)</button>
       <ol>
         <li>Tap <b>⋯</b> at the top right.</li>
         <li>Tap <b>Edit profile</b>.</li>
@@ -514,6 +542,7 @@
   <details>
     <summary><span class="icon">🚪</span>Log out (shared phone)<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="log-out">▶ Watch video (18 sec)</button>
       <p>Does someone else use this phone? Log out when you finish.</p>
       <ol>
         <li>Tap <b>⋯</b> at the top right.</li>
@@ -527,6 +556,7 @@
   <details>
     <summary><span class="icon">🔑</span>Open your register on a new phone<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="new-phone">▶ Watch video (22 sec)</button>
       <ol>
         <li>Open <b>tuitionkhata.in</b>.</li>
         <li>Tap <b>Already have a register? Recover it</b>.</li>
@@ -542,6 +572,7 @@
   <details>
     <summary><span class="icon">❓</span>Forgot your PIN?<span class="arrow">▶</span></summary>
     <div class="body">
+      <button type="button" class="vidbtn" data-v="forgot-pin">▶ Watch video (27 sec)</button>
       <ol>
         <li>Tap <b>Already have a register? Recover it</b>.</li>
         <li>Tap <b>Forgot your PIN?</b></li>
@@ -585,5 +616,19 @@
 
   <p class="foot">Tuition Khata · <a href="privacy.html">Privacy policy</a></p>
 </div>
+<script>
+// Help videos: a video loads only when its button is tapped, so the page stays fast.
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.vidbtn');
+  if (!b) return;
+  var v = document.createElement('video');
+  v.className = 'vid';
+  v.src = 'videos/' + b.getAttribute('data-v') + '.mp4';
+  v.controls = true; v.autoplay = true; v.muted = true; v.playsInline = true;
+  v.setAttribute('playsinline', '');
+  b.replaceWith(v);
+  var p = v.play(); if (p && p.catch) p.catch(function () {});
+});
+</script>
 </body>
 </html>
