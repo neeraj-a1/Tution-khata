@@ -841,7 +841,7 @@ function App() {
                 h('p', { className: 'font-semibold text-[15px]' }, m.name),
                 h('button', { onClick: () => setEditingMember(m), style: { color: COLORS.inkSoft }, className: 'text-xs hover:underline' }, 'Edit')
               ),
-              h('p', { style: { fontFamily: "'IBM Plex Mono', monospace", color: COLORS.inkSoft }, className: 'text-xs mt-0.5' }, '+91 ' + m.phone),
+              h('p', { style: { fontFamily: "'IBM Plex Mono', monospace", color: COLORS.inkSoft }, className: 'text-xs mt-0.5' }, (m.phone ? '+91 ' + m.phone : 'No parent number yet')),
               (m.student_class || m.parent_name) ? h('p', { style: { color: COLORS.inkSoft }, className: 'text-xs mt-0.5' },
                 [m.student_class, m.parent_name].filter(Boolean).join(' • ')
               ) : null
@@ -896,7 +896,7 @@ function App() {
                 m.photo ? h('img', { src: m.photo, className: 'w-6 h-6 rounded-full object-cover', style: { border: '1px solid ' + COLORS.border } }) : null,
                 h('div', null,
                   h('div', { className: 'font-medium' }, m.name),
-                  h('div', { style: { color: COLORS.inkSoft, fontFamily: "'IBM Plex Mono', monospace" }, className: 'text-xs' }, '+91 ' + m.phone)
+                  h('div', { style: { color: COLORS.inkSoft, fontFamily: "'IBM Plex Mono', monospace" }, className: 'text-xs' }, (m.phone ? '+91 ' + m.phone : 'No parent number yet'))
                 )
               )
             ),
@@ -984,6 +984,17 @@ function App() {
       ),
       h('div', { className: 'flex items-center justify-between mb-6 ml-8 relative' },
         h('p', { style: { color: COLORS.inkSoft }, className: 'text-sm' }, 'your fee register'),
+        // NEW: "How to use" help button, always shown at the top of the
+        // app (signed in or not). It is a plain link to how-to.html in
+        // the same tab, so it also works inside the installed app. That
+        // page's "Back to my register" link comes back here, and the
+        // saved login in localStorage opens the register again by itself.
+        h('div', { className: 'flex items-center gap-2' },
+          h('a', {
+            href: 'how-to.html',
+            style: { color: COLORS.ink, borderColor: COLORS.border, backgroundColor: COLORS.paperLight },
+            className: 'h-8 px-3 rounded-full border flex items-center text-xs font-medium whitespace-nowrap'
+          }, '❓ How to use'),
         profile ? h('div', { className: 'relative' },
           h('button', {
             onClick: () => setShowMenu(!showMenu),
@@ -1014,6 +1025,7 @@ function App() {
             )
           ) : null
         ) : null
+        )
       ),
       installPrompt ? h('button', {
         onClick: handleInstallClick,
@@ -1189,7 +1201,7 @@ function RemindAllModal(props) {
             h('div', { className: 'flex flex-col items-center mb-5' },
               current.photo ? h('img', { src: current.photo, className: 'w-16 h-16 rounded-full object-cover mb-2', style: { border: '1px solid ' + colors.border } }) : null,
               h('p', { className: 'font-semibold text-lg' }, current.name),
-              h('p', { style: { color: colors.inkSoft }, className: 'text-xs' }, '+91 ' + current.phone)
+              h('p', { style: { color: colors.inkSoft }, className: 'text-xs' }, (current.phone ? '+91 ' + current.phone : 'No parent number yet — WhatsApp will ask you to pick the chat'))
             ),
             h('button', {
               onClick: handleSendAndNext,
@@ -1577,7 +1589,7 @@ function ProfileEditModal(props) {
       h('p', { style: { color: colors.inkSoft }, className: 'text-sm mb-4' }, 'This name and UPI ID are used on every reminder and receipt you send.'),
       h('label', { className: 'block text-xs font-medium mb-1' }, 'Your name'),
       h('input', { value: name, onChange: e => setName(e.target.value), style: { borderColor: colors.border }, className: 'w-full border rounded-md px-3 py-2 text-sm mb-3 bg-white/60' }),
-      h('label', { className: 'block text-xs font-medium mb-1' }, 'Your UPI ID (needed before you can send a reminder)'),
+      h('label', { className: 'block text-xs font-medium mb-1' }, 'Your UPI ID (optional — adds a payment link to every reminder)'),
       h('input', { value: upi, onChange: e => setUpi(e.target.value), style: { borderColor: colors.border }, className: 'w-full border rounded-md px-3 py-2 text-sm mb-3 bg-white/60' }),
       // NEW: optional second UPI payment option, shown next to UPI ID
       // since the two are always displayed together on the QR popup and
@@ -1830,7 +1842,10 @@ function EditMemberModal(props) {
   const [localError, setLocalError] = useState('');
   const photoInputRef = useRef(null);
   const phoneValid = /^\d{10}$/.test(phone);
-  const canSave = name.trim().length > 1 && phoneValid && Number(fee) > 0;
+  // CHANGED: the parent's number is optional here too, same as in
+  // AddMemberModal — before, a student added without a number could not
+  // be edited at all until a number was typed in.
+  const canSave = name.trim().length > 1 && (phone.length === 0 || phoneValid) && Number(fee) > 0;
   async function handlePhotoChange(file) {
     if (!file) return;
     try { const compressed = await compressPhoto(file); setPhoto(compressed); } catch (e) {}
@@ -1867,7 +1882,7 @@ function EditMemberModal(props) {
       ),
       h('label', { className: 'block text-xs font-medium mb-1' }, 'Student name'),
       h('input', { value: name, onChange: e => setName(e.target.value), style: { borderColor: colors.border }, className: 'w-full border rounded-md px-3 py-2 text-sm mb-3 bg-white/60' }),
-      h('label', { className: 'block text-xs font-medium mb-1' }, "Parent's WhatsApp number"),
+      h('label', { className: 'block text-xs font-medium mb-1' }, "Parent's WhatsApp number (optional)"),
       h('div', { className: 'flex items-center gap-2 mb-1' },
         h('span', { style: { color: colors.inkSoft }, className: 'text-sm' }, '+91'),
         h('input', { value: phone, onChange: e => setPhone(e.target.value.replace(/\D/g,'').slice(0,10)), style: { borderColor: colors.border }, className: 'flex-1 border rounded-md px-3 py-2 text-sm bg-white/60' })

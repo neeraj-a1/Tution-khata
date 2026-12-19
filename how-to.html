@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>How to use Tuition Khata</title>
+<meta name="description" content="Simple step-by-step help for Tuition Khata: add students, send fee reminders on WhatsApp, mark fees paid, send receipts and more.">
+<link rel="canonical" href="https://tuitionkhata.in/how-to.html">
+<meta name="theme-color" content="#1E2A3A" />
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Arvo:wght@700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E7E6D9;
+    --paperLight:#F4F3EA;
+    --ink:#1E2A3A;
+    --inkSoft:#5C6357;
+    --redInk:#A6321F;
+    --greenInk:#2F6B3A;
+    --border:#C9C7B4;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    line-height:1.6;
+  }
+  .wrap{max-width:448px;margin:0 auto;padding:24px 16px 80px 16px;}
+  .brandrow{display:flex;align-items:center;gap:8px;margin-bottom:2px;}
+  .brandrow span.emoji{font-size:24px;}
+  h1{font-family:'Arvo', serif;font-size:24px;margin:0;}
+  .sub{color:var(--inkSoft);font-size:14px;margin:0 0 16px 32px;}
+  .back{
+    display:inline-block;
+    color:var(--ink);
+    border:1px solid var(--border);
+    background:var(--paperLight);
+    border-radius:999px;
+    padding:6px 14px;
+    font-size:13px;
+    font-weight:500;
+    text-decoration:none;
+    margin-bottom:16px;
+  }
+  .intro{
+    background:var(--paperLight);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:14px 16px;
+    margin-bottom:16px;
+    font-size:14px;
+  }
+  .intro p{margin:0 0 6px 0;}
+  .intro p:last-child{margin:0;}
+  h2{
+    font-family:'Arvo', serif;
+    font-size:15px;
+    color:var(--inkSoft);
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    margin:24px 0 8px 2px;
+  }
+  details{
+    background:var(--paperLight);
+    border:1px solid var(--border);
+    border-radius:10px;
+    margin-bottom:8px;
+    overflow:hidden;
+  }
+  summary{
+    cursor:pointer;
+    list-style:none;
+    padding:12px 16px;
+    font-weight:600;
+    font-size:15px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  summary::-webkit-details-marker{display:none;}
+  summary .icon{font-size:18px;width:24px;text-align:center;flex-shrink:0;}
+  summary .arrow{margin-left:auto;color:var(--inkSoft);font-size:12px;transition:transform 0.15s;}
+  details[open] summary .arrow{transform:rotate(90deg);}
+  .body{padding:0 16px 14px 50px;font-size:14px;}
+  .body p{margin:0 0 8px 0;}
+  ol, ul{margin:0 0 8px 0;padding-left:20px;}
+  li{margin-bottom:6px;}
+  b{font-weight:600;}
+  .tip{
+    border-left:3px solid var(--greenInk);
+    padding:4px 0 4px 10px;
+    color:var(--inkSoft);
+    font-size:13px;
+    margin:8px 0;
+  }
+  .warn{
+    border-left:3px solid var(--redInk);
+    padding:4px 0 4px 10px;
+    color:var(--inkSoft);
+    font-size:13px;
+    margin:8px 0;
+  }
+  .btnname{
+    display:inline-block;
+    border:1px solid var(--ink);
+    border-radius:6px;
+    padding:0 6px;
+    font-size:13px;
+    font-weight:500;
+    white-space:nowrap;
+  }
+  .paid{color:var(--greenInk);font-weight:600;}
+  .due{color:var(--redInk);font-weight:600;}
+  .foot{color:var(--inkSoft);font-size:13px;text-align:center;margin-top:28px;}
+  a{color:var(--redInk);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brandrow">
+    <span class="emoji">📖</span>
+    <h1>How to use</h1>
+  </div>
+  <p class="sub">Tuition Khata, step by step</p>
+
+  <a class="back" href="./">← Back to my register</a>
+
+  <div class="intro">
+    <p>Tuition Khata is your fee register on your phone.</p>
+    <p>It shows who has paid and who has not. It writes the fee reminder for you. You send it on WhatsApp in one tap.</p>
+    <p>Tap any topic below to open it.</p>
+  </div>
+
+  <!-- ============ GETTING STARTED ============ -->
+  <h2>Getting started</h2>
+
+  <details>
+    <summary><span class="icon">✍️</span>Make your register (sign up)<span class="arrow">▶</span></summary>
+    <div class="body">
+      <ol>
+        <li>Open <b>tuitionkhata.in</b>.</li>
+        <li>Tap <span class="btnname">Set up your free register</span>.</li>
+        <li>Tap <span class="btnname">Yes, I’m a home tutor</span>.</li>
+        <li>Type your name.</li>
+        <li>Type your WhatsApp number (10 digits).</li>
+        <li>Email is optional. You can leave it empty.</li>
+        <li>Make a 5-digit PIN. Pick a number you will remember.</li>
+        <li>Tap <span class="btnname">Start my register</span>.</li>
+      </ol>
+      <p>That’s it. Your register is ready.</p>
+      <div class="warn">Write your PIN down somewhere safe. You need it to open your register on a new phone.</div>
+      <div class="tip">You don’t need your UPI ID to start. You can add it later.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">📲</span>Put the app on your home screen<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>Then you can open it with one tap, like any other app.</p>
+      <ol>
+        <li>If you see the button <span class="btnname">📲 Install App on this device</span> at the top, tap it.</li>
+        <li>Then tap <b>Install</b>.</li>
+      </ol>
+      <p>Don’t see that button? Open your browser menu (the <b>⋮</b> dots) and tap <b>Add to Home screen</b> or <b>Install app</b>.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">👀</span>The example student<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>A new register shows an example student called <b>Aarav Mehta</b>. He is not real.</p>
+      <p>Tap <span class="btnname">👀 See what a reminder looks like</span>. You will see the WhatsApp message that parents get. Nothing is sent.</p>
+      <p>The example goes away when you add your first real student.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">✅</span>The “Get started” list<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>At the top you will see a short list:</p>
+      <ul>
+        <li>Add 3 students</li>
+        <li>Send your first reminder</li>
+      </ul>
+      <p>Each step gets a tick ✓ when you do it. When both are done, the list goes away.</p>
+    </div>
+  </details>
+
+  <!-- ============ PAYMENT DETAILS ============ -->
+  <h2>Your payment details</h2>
+
+  <details>
+    <summary><span class="icon">💳</span>Add your UPI ID (so parents can pay you)<span class="arrow">▶</span></summary>
+    <div class="body">
+      <ol>
+        <li>Tap the <b>⋯</b> button at the top right.</li>
+        <li>Tap <b>Edit profile</b>.</li>
+        <li>Type your UPI ID in <b>Your UPI ID</b>. Example: <b>priya@okhdfcbank</b></li>
+        <li>Tap <span class="btnname">Save changes</span>.</li>
+      </ol>
+      <p>Now every reminder has a <b>payment link</b>. The parent taps it and pays. The right amount is already filled in.</p>
+      <div class="tip">Where do I find my UPI ID? Open your UPI app (Google Pay, PhonePe, Paytm or your bank app). It is on your profile page. It looks like <b>name@bank</b>.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">📱</span>Other ways to get paid (mobile number, QR photo)<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>These are optional. You find them in <b>⋯ → Edit profile</b>.</p>
+      <p><b>UPI-linked mobile number</b></p>
+      <ul>
+        <li>The number your UPI account uses.</li>
+        <li>If it is the same as your WhatsApp number, tap <span class="btnname">✓ Same as my WhatsApp number</span>.</li>
+        <li>Only fill this in if you are sure it is linked to UPI.</li>
+      </ul>
+      <p><b>Photo of your QR code</b></p>
+      <ul>
+        <li>Take a screenshot of the QR code in your UPI app.</li>
+        <li>Tap <span class="btnname">Upload a photo of your QR code</span> and pick it.</li>
+        <li>The parent must type the amount by hand with this one.</li>
+      </ul>
+      <p>Tap <span class="btnname">Save changes</span> when done.</p>
+      <div class="tip">The UPI ID is the best choice. It is the only one that fills in the amount for the parent.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">💵</span>I take cash. Can I still use it?<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>Yes. You don’t need any payment details.</p>
+      <p>Without them, the reminder asks the parent to pay in the usual way. You can still mark fees as paid and keep your full record.</p>
+    </div>
+  </details>
+
+  <!-- ============ STUDENTS ============ -->
+  <h2>Students</h2>
+
+  <details>
+    <summary><span class="icon">➕</span>Add a student<span class="arrow">▶</span></summary>
+    <div class="body">
+      <ol>
+        <li>Tap <span class="btnname">+ Add Student</span> at the bottom.</li>
+        <li>Type the <b>student’s name</b>.</li>
+        <li>Type the <b>parent’s WhatsApp number</b>. You can add it later if you don’t have it.</li>
+        <li>Type the <b>monthly fee</b> in ₹. This one is a must.</li>
+        <li>Set <b>Student since</b>. This is the month the student started with you.</li>
+        <li>Tap <span class="btnname">Add to register</span>.</li>
+      </ol>
+      <p>Optional: tap the round <b>Photo</b> circle to add a photo. You can also add the class and the parent’s name.</p>
+      <div class="tip">The fee box fills in the last student’s fee for you. Change it if this student pays a different amount.</div>
+      <div class="tip">Reminders go to the parent’s WhatsApp number. No number yet? WhatsApp will ask you to pick the chat yourself.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">📅</span>“Student since”: old months<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>The app counts the fee for every month from <b>Student since</b> until this month.</p>
+      <p>Example: you pick <b>September</b>. It is now <b>December</b>. The app shows 4 months: September, October, November, December.</p>
+      <p>Did the parent already pay some of those months? Mark them as paid (see <b>Mark a fee as paid</b> below).</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">🪪</span>Read a student card<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>Each student has a card. It shows:</p>
+      <ul>
+        <li>The name, the parent’s number and the class.</li>
+        <li>The monthly fee.</li>
+        <li>A stamp. <span class="paid">ALL PAID</span> means nothing is due. <span class="due">2 MONTHS DUE</span> means 2 months are not paid.</li>
+        <li><b>Total due</b>: how much the parent owes in all.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">✏️</span>Change a student’s details or fee<span class="arrow">▶</span></summary>
+    <div class="body">
+      <ol>
+        <li>Tap <b>Edit</b> next to the student’s name.</li>
+        <li>Change what you need.</li>
+        <li>Tap <span class="btnname">Save changes</span>.</li>
+      </ol>
+      <p>A new fee counts from now on. Months already marked paid do not change.</p>
+      <div class="tip">You can add the parent’s number here later if you skipped it.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">🔍</span>Find a student fast<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>When you have more than 5 students, a search box shows up.</p>
+      <p>Type a student’s name, class, parent’s name or phone number.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">📋</span>Cards or Table view<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>Two buttons sit above your students:</p>
+      <ul>
+        <li><b>Cards</b>: one big card per student, with all the buttons.</li>
+        <li><b>Table — all at a glance</b>: a short list. Name, fee and amount due only.</li>
+      </ul>
+      <p>To send a reminder or mark paid, go back to <b>Cards</b>.</p>
+    </div>
+  </details>
+
+  <!-- ============ REMINDERS ============ -->
+  <h2>Fee reminders</h2>
+
+  <details>
+    <summary><span class="icon">💬</span>Send a fee reminder on WhatsApp<span class="arrow">▶</span></summary>
+    <div class="body">
+      <ol>
+        <li>Find a student with a red <span class="due">DUE</span> stamp.</li>
+        <li>Tap <span class="btnname">Remind on WhatsApp</span>.</li>
+        <li>WhatsApp opens with the message already written.</li>
+        <li>Tap <b>Send</b> in WhatsApp.</li>
+      </ol>
+      <p>The message has:</p>
+      <ul>
+        <li>The student’s name and your name.</li>
+        <li>The months not paid.</li>
+        <li>The total amount due.</li>
+        <li>A payment link (if you added your UPI ID).</li>
+        <li>A polite request to send a payment screenshot.</li>
+      </ul>
+      <div class="tip">The button only shows when a fee is due.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">📣</span>Remind everyone at once (Remind All Pending)<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>Use this at the start of the month.</p>
+      <ol>
+        <li>Tap the red button <span class="btnname">💬 Remind All Pending</span>. The number shows how many students owe fees.</li>
+        <li>You see the first student.</li>
+        <li>Tap <span class="btnname">💬 Open WhatsApp &amp; Next</span>.</li>
+        <li>Send the message in WhatsApp.</li>
+        <li>Come back to Tuition Khata. The next student is ready.</li>
+        <li>Do the same for each student.</li>
+      </ol>
+      <p>Want to leave someone out? Tap <b>Skip this one</b>.</p>
+      <p>When it says <b>All done</b>, tap <span class="btnname">Close</span>.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">🖼️</span>Only have a QR photo? Attach it<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>This is only for tutors who added a QR photo but no UPI ID.</p>
+      <p>The app cannot attach the photo by itself. So:</p>
+      <ol>
+        <li>Tap <span class="btnname">Remind on WhatsApp</span>.</li>
+        <li>In WhatsApp, tap the <b>📎</b> attach button.</li>
+        <li>Pick your QR photo from your gallery.</li>
+        <li>Send the photo and the message.</li>
+      </ol>
+      <div class="tip">Add your UPI ID to skip this step. Then the message has a payment link.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">👪</span>What does the parent see?<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>The parent gets your message on WhatsApp.</p>
+      <p>They tap the payment link. A simple page opens with:</p>
+      <ul>
+        <li>Your name and the amount.</li>
+        <li>A QR code.</li>
+        <li>A button: <b>Open my UPI app to pay</b>.</li>
+        <li>Your UPI ID, with a Copy button.</li>
+      </ul>
+      <p>They pay in their own UPI app. The parent does not need to install anything.</p>
+      <div class="tip">The money goes straight to your UPI ID. It never goes through Tuition Khata.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">▦</span>Show a QR code to a parent in person<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>Is the parent with you? Let them scan from your phone.</p>
+      <ol>
+        <li>Tap <span class="btnname">▦ Show payment QR</span> on the student’s card.</li>
+        <li>The parent scans the QR code with any UPI app.</li>
+        <li>The right amount is already filled in.</li>
+      </ol>
+      <p>This screen also shows your UPI ID and mobile number with <b>Copy</b> buttons.</p>
+      <p><b>Open as a shareable link</b> opens the same payment page the parent gets on WhatsApp.</p>
+      <div class="tip">The QR code with the amount needs your UPI ID. Without it, the app shows your QR photo or mobile number instead.</div>
+    </div>
+  </details>
+
+  <!-- ============ PAYMENTS ============ -->
+  <h2>When a parent pays</h2>
+
+  <details>
+    <summary><span class="icon">✔️</span>Mark a fee as paid<span class="arrow">▶</span></summary>
+    <div class="body">
+      <ol>
+        <li>Check your bank or UPI app. Make sure the money came.</li>
+        <li>Tap <span class="btnname">Mark Paid</span> on the student’s card.</li>
+        <li>Tick the months this payment is for. All due months are ticked at the start. Untick any month not paid yet.</li>
+        <li>Optional: tap <b>Tap to attach screenshot</b>. Pick the screenshot the parent sent.</li>
+        <li>Tap the green <span class="btnname">Confirm paid</span> button.</li>
+      </ol>
+      <p>The stamp turns green when all months are paid.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">🧾</span>Send a receipt to the parent<span class="arrow">▶</span></summary>
+    <div class="body">
+      <ol>
+        <li>Tap <b>View history</b> on the student’s card.</li>
+        <li>Find the paid month.</li>
+        <li>Tap <b>Send receipt</b>.</li>
+        <li>WhatsApp opens with the receipt written. Tap <b>Send</b>.</li>
+      </ol>
+      <p>The receipt shows the student, the month, the amount and the date you got the money.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">📜</span>See payment history<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>Tap <b>View history</b> on a student’s card.</p>
+      <p>You see every month since the student started:</p>
+      <ul>
+        <li><span class="paid">Paid</span> with the date you marked it.</li>
+        <li><span class="due">Pending</span> if not paid yet.</li>
+      </ul>
+      <p>Did you attach a screenshot? A small picture shows next to that month. Tap it to see it big. Tap again to close.</p>
+      <p>Tap <b>Hide history</b> to close the list.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">↩️</span>Marked paid by mistake? Undo it<span class="arrow">▶</span></summary>
+    <div class="body">
+      <ol>
+        <li>Tap <b>View history</b> on the student’s card.</li>
+        <li>Find the month.</li>
+        <li>Tap <b>Undo</b>.</li>
+      </ol>
+      <p>That month shows as due again.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">💰</span>This month’s total<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>Near the top you see <b>This month</b>:</p>
+      <ul>
+        <li><span class="paid">₹ collected</span>: fees paid for this month.</li>
+        <li><span class="due">₹ pending</span>: fees for this month still not paid.</li>
+      </ul>
+      <p>It only counts this month. Older dues show on each student’s card.</p>
+    </div>
+  </details>
+
+  <!-- ============ ACCOUNT ============ -->
+  <h2>Your account</h2>
+
+  <details>
+    <summary><span class="icon">💾</span>Download a backup<span class="arrow">▶</span></summary>
+    <div class="body">
+      <ol>
+        <li>Tap the <b>⋯</b> button at the top right.</li>
+        <li>Tap <b>Download backup</b>.</li>
+      </ol>
+      <p>A file downloads to your phone. It has every student and every month, paid or pending.</p>
+      <p>You can open it in Excel or Google Sheets.</p>
+      <div class="tip">Do this once a month. Then you always have your own copy.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">👤</span>Change your name or numbers<span class="arrow">▶</span></summary>
+    <div class="body">
+      <ol>
+        <li>Tap <b>⋯</b> at the top right.</li>
+        <li>Tap <b>Edit profile</b>.</li>
+        <li>Change your name, UPI ID, numbers, QR photo or email.</li>
+        <li>Tap <span class="btnname">Save changes</span>.</li>
+      </ol>
+      <p>Your name shows on every reminder and receipt.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">🚪</span>Log out (shared phone)<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p>Does someone else use this phone? Log out when you finish.</p>
+      <ol>
+        <li>Tap <b>⋯</b> at the top right.</li>
+        <li>Tap <b>Log out</b>.</li>
+        <li>Tap <b>OK</b>.</li>
+      </ol>
+      <p>Your data stays safe. You can log back in any time.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">🔑</span>Open your register on a new phone<span class="arrow">▶</span></summary>
+    <div class="body">
+      <ol>
+        <li>Open <b>tuitionkhata.in</b>.</li>
+        <li>Tap <b>Already have a register? Recover it</b>.</li>
+        <li>Type your UPI ID. No UPI ID saved? Type your WhatsApp number.</li>
+        <li>Type your 5-digit PIN.</li>
+        <li>Tap <span class="btnname">Recover my register</span>.</li>
+      </ol>
+      <p>All your students and payments come back.</p>
+      <div class="warn">Don’t sign up again on the new phone. That makes a second, empty register.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">❓</span>Forgot your PIN?<span class="arrow">▶</span></summary>
+    <div class="body">
+      <ol>
+        <li>Tap <b>Already have a register? Recover it</b>.</li>
+        <li>Tap <b>Forgot your PIN?</b></li>
+        <li>Type your name. Use the same spelling as when you signed up.</li>
+        <li>Type the WhatsApp number you signed up with.</li>
+        <li>Type a new 5-digit PIN. Type it again.</li>
+        <li>Tap <span class="btnname">Set new PIN and log in</span>.</li>
+      </ol>
+    </div>
+  </details>
+
+  <!-- ============ SAFETY / FAQ ============ -->
+  <h2>Safety and common questions</h2>
+
+  <details>
+    <summary><span class="icon">🔒</span>Stay safe<span class="arrow">▶</span></summary>
+    <div class="body">
+      <ul>
+        <li>We never ask for your UPI PIN, bank OTP or card details. Not on a call, not on WhatsApp, not anywhere.</li>
+        <li>Never share your UPI PIN with anyone.</li>
+        <li>Your 5-digit app PIN only opens your fee register. It is not your UPI PIN.</li>
+        <li>Parents’ money goes straight to you. Tuition Khata never holds it.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="icon">🙋</span>Common questions<span class="arrow">▶</span></summary>
+    <div class="body">
+      <p><b>Is it free?</b><br>Yes. No fee and no card needed.</p>
+      <p><b>The reminder has no payment link. Why?</b><br>You have not added your UPI ID. Go to <b>⋯ → Edit profile</b> and add it.</p>
+      <p><b>A student shows months due that were already paid.</b><br>Tap <span class="btnname">Mark Paid</span> and tick those months.</p>
+      <p><b>The Remind button is missing.</b><br>That student has nothing due. Good news!</p>
+      <p><b>WhatsApp did not open.</b><br>Check that WhatsApp is on your phone. Then try again.</p>
+      <p><b>I don’t see the search box.</b><br>It shows when you have more than 5 students.</p>
+      <p><b>I don’t see Download backup.</b><br>It shows after you add your first student.</p>
+    </div>
+  </details>
+
+  <a class="back" href="./" style="margin-top:20px;">← Back to my register</a>
+
+  <p class="foot">Tuition Khata · <a href="privacy.html">Privacy policy</a></p>
+</div>
+</body>
+</html>
