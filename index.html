@@ -94,7 +94,7 @@ async function callApi(action, payload) {
 // server, and if they differ it shows an "Update now" bar, because an
 // installed app (Play Store or home-screen) has no refresh button and
 // can keep showing an old version until it is fully closed.
-const APP_VERSION = '2026-12-19-3';
+const APP_VERSION = '2026-12-19-4';
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const COLORS = {
   paper: '#E7E6D9', paperLight: '#F4F3EA', ink: '#1E2A3A',
@@ -320,6 +320,18 @@ function App() {
   // like" preview (shown from the example student on an empty register)
   // is open.
   const [showSamplePreview, setShowSamplePreview] = useState(false);
+  // NEW: short welcome tour video. Shown once per device, right after a
+  // tutor signs up, recovers their register or resets their PIN (so: a new
+  // phone or a new install). "tour_seen" is kept on the device, so it does
+  // not show again after that. The tutor can skip it at any time.
+  const [showTour, setShowTour] = useState(false);
+  function startTourOnce() {
+    try { if (!localStorage.getItem('tour_seen')) setShowTour(true); } catch (e) {}
+  }
+  function closeTour() {
+    try { localStorage.setItem('tour_seen', '1'); } catch (e) {}
+    setShowTour(false);
+  }
   useEffect(() => {
     function handler(e) {
       e.preventDefault();
@@ -421,6 +433,7 @@ function App() {
     setTutorId(res.tutor.id);
     setProfile(res.tutor);
     setSaving(false);
+    startTourOnce();
     return null;
   }
   // CHANGED: UPI ID is now optional at signup, so it can no longer be
@@ -441,6 +454,7 @@ function App() {
     localStorage.setItem('session_token', res.session_token);
     setTutorId(res.tutor.id);
     await loadData(res.tutor.id, res.session_token);
+    startTourOnce();
     return null;
   }
   // NEW: lets a tutor who forgot their PIN get back in without it, by
@@ -460,6 +474,7 @@ function App() {
     localStorage.setItem('session_token', res.session_token);
     setTutorId(res.tutor.id);
     await loadData(res.tutor.id, res.session_token);
+    startTourOnce();
     return null;
   }
   // CHANGED: addMember now notices when this was the tutor's first-ever
@@ -1137,6 +1152,7 @@ function App() {
     }) : null,
     // NEW: the "See what a reminder looks like" preview, opened from the
     // example student shown on an empty register (see emptyState above).
+    (showTour && profile) ? h(TourModal, { onClose: closeTour, colors: COLORS }) : null,
     (showSamplePreview && profile) ? h(SamplePreviewModal, {
       message: buildSampleReminderMessage(profile.name, profile.upi_id),
       onClose: () => setShowSamplePreview(false),
@@ -1189,6 +1205,34 @@ function FirstStudentPromptModal(props) {
 // student on an empty register. Nothing here is sent anywhere — it is a
 // read-only preview so a brand-new tutor can see the app's real value
 // before adding a single student of their own.
+// NEW: the welcome tour. A full-screen, silent video with captions, with a
+// Skip button that is always visible. Loads only when it is shown.
+function TourModal(props) {
+  const onClose = props.onClose, colors = props.colors;
+  const [ended, setEnded] = useState(false);
+  return h('div', { style: { backgroundColor: colors.ink, zIndex: 60 }, className: 'fixed inset-0 flex flex-col items-center p-3' },
+    h('div', { className: 'w-full max-w-md flex items-center justify-between mb-2' },
+      h('p', { style: { color: colors.paperLight, fontFamily: "'Arvo', serif" }, className: 'font-bold text-sm' }, 'Quick tour'),
+      h('button', {
+        onClick: onClose,
+        style: { color: colors.ink, backgroundColor: colors.paperLight },
+        className: 'rounded-full px-4 py-1.5 text-sm font-semibold'
+      }, 'Skip')
+    ),
+    h('video', {
+      src: 'videos/quick-tour.mp4',
+      autoPlay: true, muted: true, playsInline: true, controls: true,
+      onEnded: () => setEnded(true),
+      style: { flex: '1 1 auto', minHeight: 0, maxWidth: '100%', borderRadius: '8px' },
+      className: 'w-auto'
+    }),
+    ended ? h('button', {
+      onClick: onClose,
+      style: { backgroundColor: colors.greenInk, color: colors.paperLight },
+      className: 'w-full max-w-md rounded-md py-2.5 text-sm font-medium mt-3'
+    }, 'Start using Tuition Khata') : null
+  );
+}
 function SamplePreviewModal(props) {
   const message = props.message, onClose = props.onClose, colors = props.colors;
   return h('div', { className: 'fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 p-4' },
