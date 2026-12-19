@@ -94,7 +94,7 @@ async function callApi(action, payload) {
 // server, and if they differ it shows an "Update now" bar, because an
 // installed app (Play Store or home-screen) has no refresh button and
 // can keep showing an old version until it is fully closed.
-const APP_VERSION = '2026-12-19-2';
+const APP_VERSION = '2026-12-19-3';
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const COLORS = {
   paper: '#E7E6D9', paperLight: '#F4F3EA', ink: '#1E2A3A',
@@ -1025,19 +1025,19 @@ function App() {
         h('span', { className: 'text-2xl' }, '📖'),
         h('h1', { style: { fontFamily: "'Arvo', serif" }, className: 'text-2xl font-bold tracking-tight' }, 'Tuition Khata')
       ),
-      h('div', { className: 'flex items-center justify-between mb-6 ml-8 relative' },
+      h('div', { className: 'flex flex-wrap items-center justify-between gap-y-2 mb-6 ml-8 relative' },
         h('p', { style: { color: COLORS.inkSoft }, className: 'text-sm' }, 'your fee register'),
-        // NEW: "How to use" help button, always shown at the top of the
+        // NEW: "Help & How to use" button, always shown at the top of the
         // app (signed in or not). It is a plain link to how-to.html in
         // the same tab, so it also works inside the installed app. That
         // page's "Back to my register" link comes back here, and the
         // saved login in localStorage opens the register again by itself.
-        h('div', { className: 'flex items-center gap-2' },
+        h('div', { className: 'flex items-center gap-2 ml-auto' },
           h('a', {
             href: 'how-to.html',
             style: { color: COLORS.ink, borderColor: COLORS.border, backgroundColor: COLORS.paperLight },
             className: 'h-8 px-3 rounded-full border flex items-center text-xs font-medium whitespace-nowrap'
-          }, '❓ How to use'),
+          }, '❓ Help & How to use'),
         profile ? h('div', { className: 'relative' },
           h('button', {
             onClick: () => setShowMenu(!showMenu),
