@@ -74,6 +74,9 @@ const SUPABASE_URL = 'https://xgsbjyqdkeaeihzhadgs.supabase.co';
 // for the tutor account they're asking about before doing anything.
 const EDGE_FUNCTION_JWT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhnc2JqeXFka2VhZWloemhhZGdzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUzMjg4MjcsImV4cCI6MjEwMDkwNDgyN30.CHujvG_H2ZNET7XlFYAhmoVI_gBHLb82uOFWtU1ImZE';
 const API_URL = SUPABASE_URL + '/functions/v1/app-api';
+// WhatsApp number tutors can message for PIN help (country code + number, digits only).
+// Leave empty to show only the email option.
+const SUPPORT_WHATSAPP = '';
 async function callApi(action, payload) {
   const res = await fetch(API_URL, {
     method: 'POST',
@@ -94,7 +97,7 @@ async function callApi(action, payload) {
 // server, and if they differ it shows an "Update now" bar, because an
 // installed app (Play Store or home-screen) has no refresh button and
 // can keep showing an old version until it is fully closed.
-const APP_VERSION = '2026-12-19-4';
+const APP_VERSION = '2026-12-20-1';
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const COLORS = {
   paper: '#E7E6D9', paperLight: '#F4F3EA', ink: '#1E2A3A',
@@ -291,6 +294,9 @@ function App() {
   const [qrFor, setQrFor] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingProfile, setEditingProfile] = useState(false);
+  // NEW Dec 2026: Change PIN while logged in, and a gentle note when the PIN is easy to guess.
+  const [changingPin, setChangingPin] = useState(false);
+  const [weakPin, setWeakPin] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [error, setError] = useState('');
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -391,6 +397,7 @@ function App() {
       return;
     }
     setProfile(res.tutor);
+    setWeakPin(!!res.weak_pin);
     const mem = res.members || [];
     setMembers(mem);
     const map = {};
@@ -756,6 +763,14 @@ function App() {
     setEditingProfile(false);
     return null;
   }
+  async function changePin(newPin) {
+    const res = await callApi('change_pin', {
+      tutor_id: tutorId, session_token: localStorage.getItem('session_token'), new_pin: newPin,
+    });
+    if (res.error) return res.error;
+    setWeakPin(false);
+    return null;
+  }
   function sendReceipt(member, mk, payment) {
     const msg = "✅ Payment Received\n\nTutor: " + profile.name + "\nStudent: " + member.name + "\nMonth: " + monthLabel(mk) +
       "\nAmount: Rs." + member.fee + "\nReceived on: " + formatDate(payment.paid_at) +
@@ -1076,6 +1091,11 @@ function App() {
                 className: 'w-full text-left px-4 py-2.5 text-sm hover:bg-black/5'
               }, 'Edit profile'),
               h('button', {
+                onClick: () => { setChangingPin(true); setShowMenu(false); },
+                style: { color: COLORS.ink },
+                className: 'w-full text-left px-4 py-2.5 text-sm hover:bg-black/5'
+              }, 'Change PIN'),
+              h('button', {
                 onClick: () => { setShowMenu(false); handleLogout(); },
                 style: { color: COLORS.redInk },
                 className: 'w-full text-left px-4 py-2.5 text-sm hover:bg-black/5'
@@ -1095,6 +1115,16 @@ function App() {
         style: { backgroundColor: COLORS.ink, color: COLORS.paperLight },
         className: 'w-full rounded-lg py-2.5 text-sm font-medium mb-5'
       }, '📲 Install App on this device') : null,
+      (profile && weakPin && localStorage.getItem('weak_pin_note_hidden') !== '1') ? h('div', {
+        style: { backgroundColor: COLORS.paperLight, borderColor: COLORS.border },
+        className: 'rounded-lg border px-3 py-2.5 mb-5'
+      },
+        h('p', { style: { color: COLORS.ink }, className: 'text-sm mb-2' }, '🔒 Your PIN is easy to guess. Change it to keep your register safe.'),
+        h('div', { className: 'flex gap-2' },
+          h('button', { onClick: () => setChangingPin(true), style: { backgroundColor: COLORS.ink, color: COLORS.paperLight }, className: 'rounded-md px-3 py-1.5 text-xs font-medium' }, 'Change PIN'),
+          h('button', { onClick: () => { localStorage.setItem('weak_pin_note_hidden', '1'); setWeakPin(false); }, style: { color: COLORS.inkSoft }, className: 'px-3 py-1.5 text-xs hover:underline' }, 'Not now')
+        )
+      ) : null,
       // NEW: shown only before signup/login (profile is null then) — a
       // short, honest trust note addressing the exact worry a new
       // visitor is likely to have (is this a scam?). Placed above the
@@ -1124,6 +1154,7 @@ function App() {
     editingMember ? h(EditMemberModal, { member: editingMember, onClose: () => setEditingMember(null), onSave: editMember, onDelete: deleteMember, colors: COLORS }) : null,
     remindQueue ? h(RemindAllModal, { queue: remindQueue, onClose: () => setRemindQueue(null), onSend: sendReminder, colors: COLORS }) : null,
     editingProfile ? h(ProfileEditModal, { profile: profile, onClose: () => setEditingProfile(false), onSave: updateProfile, colors: COLORS }) : null,
+    changingPin ? h(ChangePinModal, { onClose: () => setChangingPin(false), onSave: changePin, colors: COLORS }) : null,
     markPaidFor ? h(MarkPaidModal, {
       onClose: () => setMarkPaidFor(null),
       saving: saving,
@@ -1512,30 +1543,21 @@ function Onboarding(props) {
       h('button', { onClick: () => setMode('gate'), style: { color: colors.inkSoft }, className: 'w-full text-xs hover:underline' }, 'Go back')
     );
   }
+  // CHANGED Dec 2026: the old self-serve reset (name + WhatsApp number) is
+  // switched off, because anyone who knew a tutor's number could use it.
   if (mode === 'forgot') {
+    const helpMail = 'mailto:upscaleurbusines@gmail.com?subject=' + encodeURIComponent('Tuition Khata PIN help') +
+      '&body=' + encodeURIComponent('Hi, I forgot my Tuition Khata PIN. My name: \nMy registered WhatsApp number: ');
     return h('div', { style: { backgroundColor: colors.paperLight, borderColor: colors.border }, className: 'rounded-lg border p-5' },
-      h('p', { style: { fontFamily: "'Arvo', serif" }, className: 'font-bold mb-1' }, 'Reset your PIN'),
-      h('p', { style: { color: colors.inkSoft }, className: 'text-sm mb-4' }, 'Enter your name and the WhatsApp number you signed up with — if they match, you can set a new PIN right away.'),
-      h('label', { className: 'block text-xs font-medium mb-1' }, 'Your name (as you signed up with)'),
-      h('input', { value: forgotUpi, onChange: e => setForgotUpi(e.target.value), placeholder: 'e.g. Priya Sharma', style: { borderColor: colors.border }, className: 'w-full border rounded-md px-3 py-2 text-sm mb-3 bg-white/60' }),
-      h('label', { className: 'block text-xs font-medium mb-1' }, 'Your WhatsApp number'),
-      h('div', { className: 'flex items-center gap-2 mb-3' },
-        h('span', { style: { color: colors.inkSoft }, className: 'text-sm' }, '+91'),
-        h('input', { value: forgotPhone, onChange: e => setForgotPhone(e.target.value.replace(/\D/g,'').slice(0,10)), placeholder: '10-digit number', inputMode: 'numeric', style: { borderColor: colors.border }, className: 'flex-1 border rounded-md px-3 py-2 text-sm bg-white/60' })
-      ),
-      h('label', { className: 'block text-xs font-medium mb-1' }, 'New 5-digit PIN'),
-      h('input', { value: newPin, onChange: e => setNewPin(e.target.value.replace(/\D/g,'').slice(0,5)), placeholder: '•••••', inputMode: 'numeric', style: { borderColor: colors.border }, className: 'w-full border rounded-md px-3 py-2 text-sm mb-3 bg-white/60 tracking-widest' }),
-      h('label', { className: 'block text-xs font-medium mb-1' }, 'Confirm new PIN'),
-      h('input', { value: newPin2, onChange: e => setNewPin2(e.target.value.replace(/\D/g,'').slice(0,5)), placeholder: '•••••', inputMode: 'numeric', style: { borderColor: colors.border }, className: 'w-full border rounded-md px-3 py-2 text-sm mb-1 bg-white/60 tracking-widest' }),
-      (newPin2.length > 0 && !newPinsMatch) ? h('p', { style: { color: colors.redInk }, className: 'text-xs mb-2' }, 'PINs don’t match.') : h('div', { className: 'mb-2' }),
-      resetPinError ? h('p', { style: { color: colors.redInk }, className: 'text-xs mb-3' }, resetPinError) : null,
-      h('button', {
-        disabled: !canResetPin || resettingPin,
-        onClick: handleResetPin,
-        style: { backgroundColor: colors.ink, color: colors.paperLight, opacity: (!canResetPin || resettingPin) ? 0.5 : 1 },
-        className: 'w-full rounded-md py-2.5 text-sm font-medium mb-3'
-      }, resettingPin ? 'Checking…' : 'Set new PIN and log in'),
-      h('button', { onClick: () => setMode('recover'), style: { color: colors.inkSoft }, className: 'w-full text-xs hover:underline' }, 'Back')
+      h('p', { style: { fontFamily: "'Arvo', serif" }, className: 'font-bold mb-3' }, 'Forgot your PIN?'),
+      h('p', { className: 'text-sm font-medium mb-1' }, 'Still logged in on another phone?'),
+      h('p', { style: { color: colors.inkSoft }, className: 'text-sm mb-4' }, 'Open Tuition Khata on that phone, tap ⋯ at the top, then Change PIN. Then log in here with the new PIN.'),
+      h('p', { className: 'text-sm font-medium mb-1' }, 'Not logged in anywhere?'),
+      h('p', { style: { color: colors.inkSoft }, className: 'text-sm mb-3' }, 'Write to us from the email address you signed up with. We will check it is really you and help you get back in, usually within a day.'),
+      h('a', { href: helpMail, style: { backgroundColor: colors.ink, color: colors.paperLight }, className: 'block text-center w-full rounded-md py-2.5 text-sm font-medium mb-3' }, 'Email us for help'),
+      SUPPORT_WHATSAPP ? h('a', { href: 'https://wa.me/' + SUPPORT_WHATSAPP + '?text=' + encodeURIComponent('Hi, I forgot my Tuition Khata PIN. My name: '), target: '_blank', style: { borderColor: colors.border }, className: 'block text-center w-full border rounded-md py-2.5 text-sm font-medium mb-1' }, 'WhatsApp us from your registered number') : null,
+      SUPPORT_WHATSAPP ? h('p', { style: { color: colors.inkSoft }, className: 'text-xs mb-3' }, 'Send it from the WhatsApp number you signed up with, so we know it is you.') : null,
+      h('button', { onClick: () => setMode('recover'), style: { color: colors.inkSoft }, className: 'w-full text-xs hover:underline mt-1' }, 'Back')
     );
   }
   if (mode === 'recover') {
@@ -1615,6 +1637,47 @@ function Onboarding(props) {
       style: { backgroundColor: colors.ink, color: colors.paperLight, opacity: (!canSave || saving) ? 0.5 : 1 },
       className: 'w-full rounded-md py-2.5 text-sm font-medium mb-3'
     }, saving ? 'Saving…' : 'Start my register')
+  );
+}
+// NEW Dec 2026: change PIN while logged in on this phone.
+function ChangePinModal(props) {
+  const onClose = props.onClose, onSave = props.onSave, colors = props.colors;
+  const [pin1, setPin1] = useState('');
+  const [pin2, setPin2] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState('');
+  const [done, setDone] = useState(false);
+  const ok = /^\d{5}$/.test(pin1) && pin1 === pin2;
+  async function handleSave() {
+    setSaving(true); setErr('');
+    const e = await onSave(pin1);
+    setSaving(false);
+    if (e) setErr(e); else setDone(true);
+  }
+  return h('div', { className: 'fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 p-4' },
+    h('div', { style: { backgroundColor: colors.paperLight }, className: 'w-full max-w-md lg:max-w-sm max-h-[85vh] overflow-y-auto rounded-xl p-5' },
+      h('div', { className: 'flex items-center justify-between mb-4' },
+        h('p', { style: { fontFamily: "'Arvo', serif" }, className: 'font-bold' }, 'Change your PIN'),
+        h('button', { onClick: onClose }, '✕')
+      ),
+      done ? h(React.Fragment, null,
+        h('p', { className: 'text-sm mb-4' }, '✅ Your new PIN is saved. Use it the next time you log in. Write it down somewhere safe.'),
+        h('button', { onClick: onClose, style: { backgroundColor: colors.ink, color: colors.paperLight }, className: 'w-full rounded-md py-2.5 text-sm font-medium' }, 'Done')
+      ) : h(React.Fragment, null,
+        h('p', { style: { color: colors.inkSoft }, className: 'text-sm mb-4' }, 'Pick 5 digits that are not in a row (like 12345) or all the same (like 11111).'),
+        h('label', { className: 'block text-xs font-medium mb-1' }, 'New 5-digit PIN'),
+        h('input', { value: pin1, onChange: e => setPin1(e.target.value.replace(/\D/g,'').slice(0,5)), placeholder: '•••••', inputMode: 'numeric', style: { borderColor: colors.border }, className: 'w-full border rounded-md px-3 py-2 text-sm mb-3 bg-white/60 tracking-widest' }),
+        h('label', { className: 'block text-xs font-medium mb-1' }, 'Type it again'),
+        h('input', { value: pin2, onChange: e => setPin2(e.target.value.replace(/\D/g,'').slice(0,5)), placeholder: '•••••', inputMode: 'numeric', style: { borderColor: colors.border }, className: 'w-full border rounded-md px-3 py-2 text-sm mb-1 bg-white/60 tracking-widest' }),
+        (pin2.length > 0 && pin1 !== pin2) ? h('p', { style: { color: colors.redInk }, className: 'text-xs mb-2' }, 'PINs don’t match.') : h('div', { className: 'mb-2' }),
+        err ? h('p', { style: { color: colors.redInk }, className: 'text-xs mb-3' }, err) : null,
+        h('button', {
+          disabled: !ok || saving, onClick: handleSave,
+          style: { backgroundColor: colors.ink, color: colors.paperLight, opacity: (!ok || saving) ? 0.5 : 1 },
+          className: 'w-full rounded-md py-2.5 text-sm font-medium'
+        }, saving ? 'Saving…' : 'Save new PIN')
+      )
+    )
   );
 }
 function ProfileEditModal(props) {
