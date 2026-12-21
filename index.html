@@ -1464,7 +1464,19 @@ function Onboarding(props) {
           style: { backgroundColor: colors.ink, color: colors.paperLight },
           className: 'w-full rounded-md py-2.5 text-sm font-medium mb-2'
         }, 'Set up your free register'),
-        h('button', { onClick: () => setMode('recover'), style: { color: colors.inkSoft }, className: 'w-full text-xs hover:underline' }, 'Already have a register? Recover it')
+        h('button', { onClick: () => setMode('recover'), style: { color: colors.inkSoft }, className: 'w-full text-xs hover:underline' }, 'Already have a register? Recover it'),
+        // NEW (Dec 2026): the 70-second promo video (Hindi voice, Roman
+        // Hinglish captions). preload 'none' so nothing downloads until the
+        // visitor taps play, which keeps the page fast on slow phones.
+        h('div', { className: 'mt-4' },
+          h('p', { style: { color: colors.inkSoft }, className: 'text-xs font-medium mb-1.5' }, '▶ See how it works (70 sec video, Hindi, sound on)'),
+          h('video', {
+            src: 'videos/promo.mp4',
+            poster: 'videos/promo-poster.jpg',
+            controls: true, preload: 'none', playsInline: true,
+            style: { width: '100%', aspectRatio: '16 / 9', backgroundColor: colors.ink, borderRadius: '6px' }
+          })
+        )
       ),
       h('div', { style: { backgroundColor: colors.paperLight, borderColor: colors.border }, className: 'rounded-lg border p-5 mb-4' },
         h('p', { style: { fontFamily: "'Arvo', serif" }, className: 'font-bold mb-3 text-sm' }, 'What you get'),
