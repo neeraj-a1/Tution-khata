@@ -97,7 +97,7 @@
         <li>UPI ID (used to generate payment links and QR codes so parents can pay the tutor directly)</li>
         <li>A recovery PIN the tutor chooses themselves (used only to log back into their own account — this is not shared with or sent to anyone else)</li>
         <li>WhatsApp number — used, together with the PIN, so a tutor can log back into their own account, and so we can occasionally check in if a new signup goes quiet</li>
-        <li>Email address (optional) — used only so we can help a tutor get back into their account if they forget their PIN, after checking it is really them</li>
+        <li>Email address (optional) — used to email the tutor a one-time code if they forget their PIN, and so we can help them get back into their account if they write to us</li>
         <li>A photo of their own UPI QR code, if they choose to upload one (optional)</li>
         <li>Which link or post brought them to the app (for example, a particular Facebook group or ad) — used only to understand which of our own promotional posts are useful, never shared outside Tuition Khata</li>
       </ul>
@@ -129,7 +129,7 @@
     <p>When someone signs up for Tuition Khata after clicking one of our Facebook or Instagram ads, we share a limited signal with Meta Platforms, Inc. — mainly that a signup happened, plus standard technical information Meta collects automatically to connect that signup back to the ad that led to it (such as browser or device information). This is sent through Meta's advertising tools (Meta Pixel and Conversions API) and is used only to measure whether our ads are working and to show our ads to relevant people. We do not send Meta a tutor's name, phone number, UPI ID, or anything about the students in their register.</p>
 
     <h2>Where this information is stored</h2>
-    <p>All information is stored in a secured database provided by Supabase, a database hosting service, accessed only by the Tuition Khata app on your device. We do not sell or rent this information to anyone, and the only outside sharing we do is the limited advertising signal to Meta described above. Your device also keeps a small piece of information locally (a login token, so you stay signed in) which never leaves your device.</p>
+    <p>All information is stored in a secured database provided by Supabase, a database hosting service, accessed only by the Tuition Khata app on your device. We do not sell or rent this information to anyone. The only outside sharing we do is the limited advertising signal to Meta described above, and PIN reset emails: when you ask for a code because you forgot your PIN, your email address, your name and that code are passed to Resend, an email delivery service, only to send you that one email. Your device also keeps a small piece of information locally (a login token, so you stay signed in) which never leaves your device.</p>
 
     <h2 id="delete-account">How long we keep information, and how to delete it</h2>
     <p>We keep this information for as long as a tutor's Tuition Khata account remains active, so the fee register keeps working correctly.</p>

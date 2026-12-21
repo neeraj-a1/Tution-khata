@@ -99,7 +99,7 @@ async function callApi(action, payload) {
 // server, and if they differ it shows an "Update now" bar, because an
 // installed app (Play Store or home-screen) has no refresh button and
 // can keep showing an old version until it is fully closed.
-const APP_VERSION = '2026-12-20-1';
+const APP_VERSION = '2026-12-21-1';
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const COLORS = {
   paper: '#E7E6D9', paperLight: '#F4F3EA', ink: '#1E2A3A',
@@ -466,19 +466,16 @@ function App() {
     startTourOnce();
     return null;
   }
-  // NEW: lets a tutor who forgot their PIN get back in without it, by
-  // proving they know two things they set at signup instead — their
-  // name and their registered WhatsApp number. (CHANGED from UPI ID +
-  // phone to name + phone, since UPI ID is no longer guaranteed to
-  // exist.) Anyone who signed up before the phone number field existed
-  // won't have one on file, so this won't find a match for them.
-  async function resetPin(name, phone, newPin) {
-    // CHANGED: now goes through the server-side function, which looks
-    // the account up by name + phone and updates only that one row by
-    // its id — so even if a name+phone pair were ever shared by two
-    // tutors, only the matched account's PIN changes, never both.
-    const res = await callApi('reset_pin', { name: name.trim(), phone: phone.trim(), new_pin: newPin });
-    if (res.error) return res.error;
+  // CHANGED Dec 21 2026: Forgot PIN now works by a 6-digit code emailed
+  // to the address on the register. Step 1 asks the server to send it.
+  async function sendResetCode(identifier) {
+    return await callApi('send_reset_code', { identifier: identifier.trim() });
+  }
+  // Step 2: the code + a new PIN. On success the server saves the new PIN,
+  // logs this phone in and logs every other phone out.
+  async function resetWithCode(identifier, code, newPin) {
+    const res = await callApi('reset_with_code', { identifier: identifier.trim(), code: code.trim(), new_pin: newPin });
+    if (res.error) return res;
     localStorage.setItem('tutor_id', res.tutor.id);
     localStorage.setItem('session_token', res.session_token);
     setTutorId(res.tutor.id);
@@ -1031,7 +1028,7 @@ function App() {
     }, 'Table — all at a glance')
   );
   const mainContent = !profile
-    ? h(Onboarding, { onSave: createTutor, onRecover: recoverAccount, onResetPin: resetPin, saving: saving, colors: COLORS })
+    ? h(Onboarding, { onSave: createTutor, onRecover: recoverAccount, onSendResetCode: sendResetCode, onResetWithCode: resetWithCode, saving: saving, colors: COLORS })
     : h(React.Fragment, null,
         errorBox,
         checklistCard,
@@ -1125,6 +1122,18 @@ function App() {
         h('div', { className: 'flex gap-2' },
           h('button', { onClick: () => setChangingPin(true), style: { backgroundColor: COLORS.ink, color: COLORS.paperLight }, className: 'rounded-md px-3 py-1.5 text-xs font-medium' }, 'Change PIN'),
           h('button', { onClick: () => { localStorage.setItem('weak_pin_note_hidden', '1'); setWeakPin(false); }, style: { color: COLORS.inkSoft }, className: 'px-3 py-1.5 text-xs hover:underline' }, 'Not now')
+        )
+      ) : null,
+      // NEW Dec 21 2026: a tutor with no email on the register can't get a
+      // Forgot PIN code, so ask them to add one. "Not now" hides it for 30 days.
+      (profile && !weakPin && !(profile.email && String(profile.email).includes('@')) && Number(localStorage.getItem('email_note_hidden_until') || 0) < Date.now()) ? h('div', {
+        style: { backgroundColor: COLORS.paperLight, borderColor: COLORS.border },
+        className: 'rounded-lg border px-3 py-2.5 mb-5'
+      },
+        h('p', { style: { color: COLORS.ink }, className: 'text-sm mb-2' }, '📧 Add your email, so you can reset your PIN yourself if you ever forget it.'),
+        h('div', { className: 'flex gap-2' },
+          h('button', { onClick: () => setEditingProfile(true), style: { backgroundColor: COLORS.ink, color: COLORS.paperLight }, className: 'rounded-md px-3 py-1.5 text-xs font-medium' }, 'Add email'),
+          h('button', { onClick: () => { localStorage.setItem('email_note_hidden_until', String(Date.now() + 30 * 24 * 60 * 60 * 1000)); setProfile(Object.assign({}, profile)); }, style: { color: COLORS.inkSoft }, className: 'px-3 py-1.5 text-xs hover:underline' }, 'Not now')
         )
       ) : null,
       // NEW: shown only before signup/login (profile is null then) — a
@@ -1343,7 +1352,7 @@ function RemindAllModal(props) {
   );
 }
 function Onboarding(props) {
-  const onSave = props.onSave, onRecover = props.onRecover, onResetPin = props.onResetPin, saving = props.saving, colors = props.colors;
+  const onSave = props.onSave, onRecover = props.onRecover, onSendResetCode = props.onSendResetCode, onResetWithCode = props.onResetWithCode, saving = props.saving, colors = props.colors;
   // CHANGED: starts on 'landing' instead of 'gate' — a first-time visitor
   // now sees a short trust-building welcome screen (what the app does,
   // real features, how it works, and an honest FAQ) before the "is this
@@ -1381,6 +1390,13 @@ function Onboarding(props) {
   const [newPin2, setNewPin2] = useState('');
   const [resettingPin, setResettingPin] = useState(false);
   const [resetPinError, setResetPinError] = useState('');
+  // NEW Dec 21 2026: Forgot PIN by emailed code. forgotUpi now holds the
+  // UPI ID or WhatsApp number; forgotStep is 'ask' (send code) or 'code'.
+  const [forgotStep, setForgotStep] = useState('ask');
+  const [forgotCode, setForgotCode] = useState('');
+  const [sentTo, setSentTo] = useState('');
+  const [noEmail, setNoEmail] = useState(false);
+  const [sendingCode, setSendingCode] = useState(false);
   // CHANGED: PIN is now 5 digits, not 4 — a UPI PIN in India is always
   // either 4 or 6 digits, never 5 (confirmed while checking this), so a
   // 5-digit app PIN can never literally be the same number as anyone's
@@ -1414,7 +1430,8 @@ function Onboarding(props) {
   // tutor's name instead of UPI ID, since UPI ID is no longer guaranteed
   // to exist. forgotUpi/setForgotUpi are reused here as the name field
   // to keep this diff small — see the label text below.
-  const canResetPin = forgotUpi.trim().length > 1 && forgotPhoneValid && newPinsMatch;
+  const canSendCode = forgotUpi.trim().length > 3;
+  const canResetPin = forgotUpi.trim().length > 3 && /^\d{6}$/.test(forgotCode) && newPinsMatch;
   // CHANGED: upi/upiMobile/qrImage are no longer collected on this form
   // (see the note above, near where those fields used to be declared),
   // so they're passed through as empty here — createTutor already treats
@@ -1431,12 +1448,25 @@ function Onboarding(props) {
     setRecovering(false);
     if (errMsg) setRecoverError(errMsg);
   }
+  async function handleSendCode() {
+    setSendingCode(true);
+    setResetPinError('');
+    setNoEmail(false);
+    const res = await onSendResetCode(forgotUpi);
+    setSendingCode(false);
+    if (res && res.ok) { setSentTo(res.sent_to || 'your email'); setForgotCode(''); setForgotStep('code'); return; }
+    if (res && res.no_email) { setNoEmail(true); return; }
+    setResetPinError((res && res.error) || 'Something went wrong. Please try again.');
+  }
   async function handleResetPin() {
     setResettingPin(true);
     setResetPinError('');
-    const errMsg = await onResetPin(forgotUpi, forgotPhone, newPin);
+    const res = await onResetWithCode(forgotUpi, forgotCode, newPin);
     setResettingPin(false);
-    if (errMsg) setResetPinError(errMsg);
+    if (res && res.error) {
+      setResetPinError(res.error);
+      if (res.expired) { setForgotStep('ask'); setForgotCode(''); }
+    }
   }
   // NEW: the welcome/trust screen, shown first to a signed-out visitor —
   // modeled structurally on how polished competitor landing pages build
@@ -1557,21 +1587,59 @@ function Onboarding(props) {
       h('button', { onClick: () => setMode('gate'), style: { color: colors.inkSoft }, className: 'w-full text-xs hover:underline' }, 'Go back')
     );
   }
-  // CHANGED Dec 2026: the old self-serve reset (name + WhatsApp number) is
-  // switched off, because anyone who knew a tutor's number could use it.
+  // CHANGED Dec 21 2026: Forgot PIN sends a 6-digit code to the email on
+  // the register. Tutors with no email (or no access to it) can still use
+  // Change PIN on a phone that is logged in, or email us for help.
   if (mode === 'forgot') {
     const helpMail = 'mailto:upscaleurbusines@gmail.com?subject=' + encodeURIComponent('Tuition Khata PIN help') +
       '&body=' + encodeURIComponent('Hi, I forgot my Tuition Khata PIN. My name: \nMy registered WhatsApp number: ');
-    return h('div', { style: { backgroundColor: colors.paperLight, borderColor: colors.border }, className: 'rounded-lg border p-5' },
-      h('p', { style: { fontFamily: "'Arvo', serif" }, className: 'font-bold mb-3' }, 'Forgot your PIN?'),
+    const inputCls = 'w-full border rounded-md px-3 py-2 text-sm bg-white/60';
+    const otherWays = h('div', { style: { borderColor: colors.border }, className: 'border-t pt-4 mt-4' },
       h('p', { className: 'text-sm font-medium mb-1' }, 'Still logged in on another phone?'),
-      h('p', { style: { color: colors.inkSoft }, className: 'text-sm mb-4' }, 'Open Tuition Khata on that phone, tap ⋯ at the top, then Change PIN. Then log in here with the new PIN.'),
-      h('p', { className: 'text-sm font-medium mb-1' }, 'Not logged in anywhere?'),
-      h('p', { style: { color: colors.inkSoft }, className: 'text-sm mb-3' }, 'Write to us from the email address you signed up with. We will check it is really you and help you get back in, usually within a day.'),
-      h('a', { href: helpMail, style: { backgroundColor: colors.ink, color: colors.paperLight }, className: 'block text-center w-full rounded-md py-2.5 text-sm font-medium mb-3' }, 'Email us for help'),
-      SUPPORT_WHATSAPP ? h('a', { href: 'https://wa.me/' + SUPPORT_WHATSAPP + '?text=' + encodeURIComponent('Hi, I forgot my Tuition Khata PIN. My name: '), target: '_blank', style: { borderColor: colors.border }, className: 'block text-center w-full border rounded-md py-2.5 text-sm font-medium mb-1' }, 'WhatsApp us from your registered number') : null,
-      SUPPORT_WHATSAPP ? h('p', { style: { color: colors.inkSoft }, className: 'text-xs mb-3' }, 'Send it from the WhatsApp number you signed up with, so we know it is you.') : null,
-      h('button', { onClick: () => setMode('recover'), style: { color: colors.inkSoft }, className: 'w-full text-xs hover:underline mt-1' }, 'Back')
+      h('p', { style: { color: colors.inkSoft }, className: 'text-xs mb-3' }, 'Open Tuition Khata on that phone, tap ⋯ at the top, then Change PIN.'),
+      h('p', { className: 'text-sm font-medium mb-1' }, 'No email on your register, or can\u2019t open it?'),
+      h('p', { style: { color: colors.inkSoft }, className: 'text-xs mb-2' }, 'Write to us and we will check it is really you, usually within a day.'),
+      h('a', { href: helpMail, style: { borderColor: colors.border, color: colors.ink }, className: 'block text-center w-full border rounded-md py-2 text-sm font-medium mb-1' }, 'Email us for help'),
+      SUPPORT_WHATSAPP ? h('a', { href: 'https://wa.me/' + SUPPORT_WHATSAPP + '?text=' + encodeURIComponent('Hi, I forgot my Tuition Khata PIN. My name: '), target: '_blank', style: { borderColor: colors.border }, className: 'block text-center w-full border rounded-md py-2 text-sm font-medium mt-2' }, 'WhatsApp us from your registered number') : null
+    );
+    const back = h('button', { onClick: () => { setMode('recover'); setForgotStep('ask'); setResetPinError(''); setNoEmail(false); }, style: { color: colors.inkSoft }, className: 'w-full text-xs hover:underline mt-3' }, 'Back');
+    if (forgotStep === 'code') {
+      return h('div', { style: { backgroundColor: colors.paperLight, borderColor: colors.border }, className: 'rounded-lg border p-5' },
+        h('p', { style: { fontFamily: "'Arvo', serif" }, className: 'font-bold mb-1' }, 'Check your email'),
+        h('p', { style: { color: colors.inkSoft }, className: 'text-sm mb-4' }, 'We sent a 6-digit code to ' + sentTo + '. It works for 10 minutes. If you don\u2019t see it, check your Spam folder.'),
+        h('label', { className: 'block text-xs font-medium mb-1' }, '6-digit code from the email'),
+        h('input', { value: forgotCode, onChange: e => setForgotCode(e.target.value.replace(/\D/g,'').slice(0,6)), placeholder: '••••••', inputMode: 'numeric', autoComplete: 'one-time-code', style: { borderColor: colors.border }, className: inputCls + ' mb-3 tracking-widest' }),
+        h('label', { className: 'block text-xs font-medium mb-1' }, 'New 5-digit PIN'),
+        h('input', { value: newPin, onChange: e => setNewPin(e.target.value.replace(/\D/g,'').slice(0,5)), placeholder: '•••••', inputMode: 'numeric', style: { borderColor: colors.border }, className: inputCls + ' mb-3 tracking-widest' }),
+        h('label', { className: 'block text-xs font-medium mb-1' }, 'Type the new PIN again'),
+        h('input', { value: newPin2, onChange: e => setNewPin2(e.target.value.replace(/\D/g,'').slice(0,5)), placeholder: '•••••', inputMode: 'numeric', style: { borderColor: colors.border }, className: inputCls + ' mb-1 tracking-widest' }),
+        (newPin2.length === 5 && newPin !== newPin2) ? h('p', { style: { color: colors.redInk }, className: 'text-xs mt-1' }, 'The two PINs are not the same.') : null,
+        resetPinError ? h('p', { style: { color: colors.redInk }, className: 'text-xs mt-2' }, resetPinError) : null,
+        h('button', {
+          disabled: !canResetPin || resettingPin,
+          onClick: handleResetPin,
+          style: { backgroundColor: colors.ink, color: colors.paperLight, opacity: (!canResetPin || resettingPin) ? 0.5 : 1 },
+          className: 'w-full rounded-md py-2.5 text-sm font-medium mt-4 mb-2'
+        }, resettingPin ? 'Saving…' : 'Set new PIN and log in'),
+        h('button', { disabled: sendingCode, onClick: handleSendCode, style: { color: colors.inkSoft }, className: 'w-full text-xs hover:underline' }, sendingCode ? 'Sending…' : 'Send a new code'),
+        back
+      );
+    }
+    return h('div', { style: { backgroundColor: colors.paperLight, borderColor: colors.border }, className: 'rounded-lg border p-5' },
+      h('p', { style: { fontFamily: "'Arvo', serif" }, className: 'font-bold mb-1' }, 'Forgot your PIN?'),
+      h('p', { style: { color: colors.inkSoft }, className: 'text-sm mb-4' }, 'We will email a 6-digit code to the email address on your register. Then you can choose a new PIN.'),
+      h('label', { className: 'block text-xs font-medium mb-1' }, 'Your UPI ID or WhatsApp number'),
+      h('input', { value: forgotUpi, onChange: e => { setForgotUpi(e.target.value); setNoEmail(false); setResetPinError(''); }, placeholder: 'e.g. priya@okhdfcbank or 9876543210', style: { borderColor: colors.border }, className: inputCls + ' mb-1' }),
+      noEmail ? h('p', { style: { color: colors.redInk }, className: 'text-xs mt-2' }, 'Your register has no email saved, so we can\u2019t send a code. Use one of the other ways below.') : null,
+      resetPinError ? h('p', { style: { color: colors.redInk }, className: 'text-xs mt-2' }, resetPinError) : null,
+      h('button', {
+        disabled: !canSendCode || sendingCode,
+        onClick: handleSendCode,
+        style: { backgroundColor: colors.ink, color: colors.paperLight, opacity: (!canSendCode || sendingCode) ? 0.5 : 1 },
+        className: 'w-full rounded-md py-2.5 text-sm font-medium mt-3'
+      }, sendingCode ? 'Sending…' : 'Email me a code'),
+      otherWays,
+      back
     );
   }
   if (mode === 'recover') {
@@ -1592,7 +1660,7 @@ function Onboarding(props) {
       // NEW: self-serve PIN reset for anyone who has a WhatsApp number
       // on file (see the Reset your PIN screen for why that's the
       // second factor used here instead of the PIN itself).
-      h('button', { onClick: () => setMode('forgot'), style: { color: colors.inkSoft }, className: 'w-full text-xs hover:underline mb-3' }, 'Forgot your PIN?'),
+      h('button', { onClick: () => { if (recoverUpi.trim()) setForgotUpi(recoverUpi.trim()); setForgotStep('ask'); setResetPinError(''); setNoEmail(false); setMode('forgot'); }, style: { color: colors.inkSoft }, className: 'w-full text-xs hover:underline mb-3' }, 'Forgot your PIN?'),
       h('button', { onClick: () => setMode('new'), style: { color: colors.inkSoft }, className: 'w-full text-xs hover:underline' }, 'Back to set up a new register')
     );
   }
@@ -1617,6 +1685,7 @@ function Onboarding(props) {
     h('label', { className: 'block text-xs font-medium mb-1' }, 'Your email (optional)'),
     h('input', { value: email, onChange: e => setEmail(e.target.value), placeholder: 'e.g. priya@gmail.com', style: { borderColor: colors.border }, className: 'w-full border rounded-md px-3 py-2 text-sm mb-1 bg-white/60' }),
     (email.length > 0 && !emailValid) ? h('p', { style: { color: colors.redInk }, className: 'text-xs mb-2' }, 'Enter a valid email address.') : h('div', { className: 'mb-2' }),
+    h('p', { style: { color: colors.inkSoft }, className: 'text-xs mb-3' }, 'Add one so you can reset your PIN yourself if you forget it.'),
     // CHANGED (per Neeraj): PIN is 5 digits now, not 4 — a UPI PIN in
     // India is always either 4 or 6 digits, never 5, so a 5-digit app
     // PIN can never literally be the same as anyone's real UPI PIN. That
@@ -1697,7 +1766,7 @@ function ChangePinModal(props) {
 function ProfileEditModal(props) {
   const profile = props.profile, onClose = props.onClose, onSave = props.onSave, colors = props.colors;
   const [name, setName] = useState(profile.name);
-  const [upi, setUpi] = useState(profile.upi_id);
+  const [upi, setUpi] = useState(profile.upi_id || '');
   // NEW: lets a tutor add or correct their WhatsApp number after
   // signup — the only place this is possible other than at signup
   // itself. Left optional here (unlike at signup) so tutors who
@@ -1815,7 +1884,7 @@ function ProfileEditModal(props) {
       h('label', { className: 'block text-xs font-medium mb-1' }, 'Your email (optional)'),
       h('input', { value: email, onChange: e => setEmail(e.target.value), placeholder: 'e.g. priya@gmail.com', style: { borderColor: colors.border }, className: 'w-full border rounded-md px-3 py-2 text-sm mb-1 bg-white/60' }),
       (email.length > 0 && !emailValid) ? h('p', { style: { color: colors.redInk }, className: 'text-xs mb-2' }, 'Enter a valid email address.') : h('div', { className: 'mb-2' }),
-      h('p', { style: { color: colors.inkSoft }, className: 'text-xs mb-4' }, 'A second way for us to reach you if WhatsApp check-ins aren\'t getting through — never shared.'),
+      h('p', { style: { color: colors.inkSoft }, className: 'text-xs mb-4' }, 'Used to send you a code if you forget your PIN, and to reach you if WhatsApp isn\'t getting through — never shared.'),
       localError ? h('p', { style: { color: colors.redInk }, className: 'text-xs mb-3' }, localError) : null,
       h('button', {
         disabled: !canSave || submitting,
