@@ -1799,7 +1799,7 @@ function ProfileEditModal(props) {
         h('input', { value: phone, onChange: e => setPhone(e.target.value.replace(/\D/g,'').slice(0,10)), placeholder: '10-digit number', inputMode: 'numeric', style: { borderColor: colors.border }, className: 'flex-1 border rounded-md px-3 py-2 text-sm bg-white/60' })
       ),
       (phone.length > 0 && !phoneValid) ? h('p', { style: { color: colors.redInk }, className: 'text-xs mb-2' }, 'Enter a valid 10-digit number.') : h('div', { className: 'mb-2' }),
-      h('p', { style: { color: colors.inkSoft }, className: 'text-xs mb-4' }, 'Used to check in with you and to reset your PIN if you forget it — never shared. Your recovery PIN itself stays the same here.'),
+      h('p', { style: { color: colors.inkSoft }, className: 'text-xs mb-4' }, 'Used to check in with you, and you can log back in with it and your PIN — never shared. Changing it here does not change your PIN.'),
       h('label', { className: 'block text-xs font-medium mb-1' }, 'Your email (optional)'),
       h('input', { value: email, onChange: e => setEmail(e.target.value), placeholder: 'e.g. priya@gmail.com', style: { borderColor: colors.border }, className: 'w-full border rounded-md px-3 py-2 text-sm mb-1 bg-white/60' }),
       (email.length > 0 && !emailValid) ? h('p', { style: { color: colors.redInk }, className: 'text-xs mb-2' }, 'Enter a valid email address.') : h('div', { className: 'mb-2' }),
