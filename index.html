@@ -99,7 +99,42 @@ async function callApi(action, payload) {
 // server, and if they differ it shows an "Update now" bar, because an
 // installed app (Play Store or home-screen) has no refresh button and
 // can keep showing an old version until it is fully closed.
-const APP_VERSION = '2026-12-21-1';
+const APP_VERSION = '2026-12-23-1';
+// NEW Dec 23 2026: Google Play listing of this same app (Trusted Web
+// Activity, package in.tuitionkhata.twa). Used by the "Get it on Google
+// Play" badge on the landing screen and the one-time "Rate us" card.
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=in.tuitionkhata.twa';
+// The badge link carries a tag so Play Console's Conversion analysis can
+// show how many installs came from this website's home page.
+const PLAY_URL_FROM_HOME = PLAY_URL + '&referrer=' + encodeURIComponent('utm_source=tuitionkhata.in&utm_medium=website&utm_campaign=home_badge');
+// True when the page is running inside the Play Store app. Android sets
+// document.referrer to android-app://<package> when the Play app opens
+// it. That is only true on the first page of a launch, so it is
+// remembered on this phone.
+const IS_PLAY_APP = (function() {
+  try {
+    if (document.referrer && document.referrer.indexOf('android-app://in.tuitionkhata.twa') === 0) {
+      localStorage.setItem('tk_play_app', '1');
+      return true;
+    }
+    return localStorage.getItem('tk_play_app') === '1';
+  } catch (e) { return false; }
+})();
+// The badge is hidden inside the Play app, in a home-screen install and
+// on iPhone/iPad (no Play Store there).
+const SHOW_PLAY_BADGE = (function() {
+  try {
+    if (IS_PLAY_APP) return false;
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return false;
+    if (/iPhone|iPad|iPod/i.test(navigator.userAgent || '')) return false;
+    return true;
+  } catch (e) { return true; }
+})();
+// "Rate us" card: shown only in the Play app, only after the tutor has
+// marked 3 or more fees paid, never with a reward (Google Play policy).
+// "Later" hides it for 14 days; "Rate" or "No thanks" hide it for good.
+const RATE_MIN_PAID = 3;
+const RATE_SNOOZE_DAYS = 14;
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const COLORS = {
   paper: '#E7E6D9', paperLight: '#F4F3EA', ink: '#1E2A3A',
@@ -288,6 +323,8 @@ function App() {
   const [editingMember, setEditingMember] = useState(null);
   const [viewMode, setViewMode] = useState('cards');
   const [markPaidFor, setMarkPaidFor] = useState(null);
+  // NEW Dec 23 2026: bumps a re-render after the Rate card is answered.
+  const [rateTick, setRateTick] = useState(0);
   const [expandedHistory, setExpandedHistory] = useState(null);
   const [lightbox, setLightbox] = useState(null);
   const [remindQueue, setRemindQueue] = useState(null);
@@ -849,6 +886,45 @@ function App() {
   // real students (the sample student is never added to `members`), and
   // first_reminder_sent_at is the Phase 0 tracking field set in
   // sendReminder() above.
+  // NEW Dec 23 2026: one-time "Rate us on Play Store" card (see
+  // RATE_MIN_PAID above). Counts only fees the tutor really marked paid.
+  const paidCount = Object.keys(payments).filter(function(k) { return payments[k] && payments[k].paid; }).length;
+  let rateHidden = true;
+  try {
+    const st = localStorage.getItem('tk_rate_state') || '';
+    if (st === 'done') rateHidden = true;
+    else if (st.indexOf('later:') === 0) rateHidden = Date.now() < Number(st.slice(6));
+    else rateHidden = false;
+  } catch (e) { rateHidden = true; }
+  function setRateState(v) {
+    try { localStorage.setItem('tk_rate_state', v); } catch (e) {}
+    setRateTick(function(n) { return n + 1; });
+  }
+  const rateCard = (profile && IS_PLAY_APP && paidCount >= RATE_MIN_PAID && !rateHidden) ? h('div', {
+    style: { backgroundColor: COLORS.paperLight, borderColor: COLORS.border },
+    className: 'rounded-lg border px-4 py-3 mb-4'
+  },
+    h('p', { className: 'text-sm font-medium mb-1' }, 'Is Tuition Khata helping you?'),
+    h('p', { style: { color: COLORS.inkSoft }, className: 'text-xs mb-3 leading-relaxed' }, 'A rating on Play Store helps other tutors find the app. It takes about 30 seconds.'),
+    h('div', { className: 'flex gap-2' },
+      h('a', {
+        href: PLAY_URL, target: '_blank', rel: 'noopener',
+        onClick: function() { setRateState('done'); },
+        style: { backgroundColor: COLORS.ink, color: COLORS.paperLight },
+        className: 'flex-1 text-center rounded-md py-2 text-xs font-medium'
+      }, 'Rate on Play Store'),
+      h('button', {
+        onClick: function() { setRateState('later:' + (Date.now() + RATE_SNOOZE_DAYS * 86400000)); },
+        style: { borderColor: COLORS.border, color: COLORS.inkSoft },
+        className: 'border rounded-md px-3 py-2 text-xs font-medium'
+      }, 'Later'),
+      h('button', {
+        onClick: function() { setRateState('done'); },
+        style: { color: COLORS.inkSoft },
+        className: 'px-2 py-2 text-xs hover:underline'
+      }, 'No thanks')
+    )
+  ) : null;
   const activationSteps = profile ? [
     { label: 'Add 3 students', sub: members.length + ' of 3 added', done: members.length >= 3 },
     { label: 'Send your first reminder', done: !!profile.first_reminder_sent_at },
@@ -1032,6 +1108,7 @@ function App() {
     : h(React.Fragment, null,
         errorBox,
         checklistCard,
+        rateCard,
         members.length === 0 ? emptyState : h(React.Fragment, null,
           summaryLine,
           remindAllButton,
@@ -1495,6 +1572,20 @@ function Onboarding(props) {
           className: 'w-full rounded-md py-2.5 text-sm font-medium mb-2'
         }, 'Set up your free register'),
         h('button', { onClick: () => setMode('recover'), style: { color: colors.inkSoft }, className: 'w-full text-xs hover:underline' }, 'Already have a register? Recover it'),
+        // NEW Dec 23 2026: official "Get it on Google Play" badge (image
+        // served by Google, as its badge maker gives it), with Google's
+        // required trademark line. Hidden in the Play app and on iPhone.
+        SHOW_PLAY_BADGE ? h('div', { className: 'mt-4 text-center' },
+          h('p', { style: { color: colors.inkSoft }, className: 'text-xs mb-1' }, 'Prefer an app? Same register, on Android:'),
+          h('a', { href: PLAY_URL_FROM_HOME, target: '_blank', rel: 'noopener', className: 'inline-block' },
+            h('img', {
+              src: 'https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png',
+              alt: 'Get it on Google Play', width: 180, height: 70,
+              style: { width: '180px', height: 'auto', display: 'block', margin: '0 auto' }
+            })
+          ),
+          h('p', { style: { color: colors.inkSoft }, className: 'text-[10px] mt-1' }, 'Google Play and the Google Play logo are trademarks of Google LLC.')
+        ) : null,
         // NEW (Dec 2026): the 70-second promo video (Hindi voice, Roman
         // Hinglish captions). preload 'none' so nothing downloads until the
         // visitor taps play, which keeps the page fast on slow phones.
