@@ -177,12 +177,21 @@
   </details>
 
   <details>
-    <summary><span class="icon">👀</span>The example student<span class="arrow">▶</span></summary>
+    <summary><span class="icon">🙋</span>Try it on yourself (practice student)<span class="arrow">▶</span></summary>
     <div class="body">
-      <button type="button" class="vidbtn" data-v="example-student">▶ Watch video (19 sec)</button>
-      <p>A new register shows an example student called <b>Aarav Mehta</b>. He is not real.</p>
-      <p>Tap <span class="btnname">👀 See what a reminder looks like</span>. You will see the WhatsApp message that parents get. Nothing is sent.</p>
-      <p>The example goes away when you add your first real student.</p>
+      <button type="button" class="vidbtn" data-v="practice-student" data-sound="1">▶ Watch video with voice (1 min)</button>
+      <p>Before you add real students, you can try the app on yourself. Nothing goes to any parent.</p>
+      <ol>
+        <li>On a new register, tap <span class="btnname">+ Add a practice student</span>.</li>
+        <li>The form is filled in with <b>your own WhatsApp number</b>. Change anything you like, then tap <span class="btnname">Add practice student</span>.</li>
+        <li>Tap <span class="btnname">Remind on WhatsApp</span>. Your own chat opens. Send the message to yourself.</li>
+        <li>In WhatsApp, tap the <b>Pay here</b> link to see the page parents see. Don’t pay: it is your own UPI ID.</li>
+        <li>Tap <span class="btnname">Mark Paid</span>, as if the parent has paid.</li>
+        <li>Tap <b>View history</b>, then <b>Send receipt</b>. The receipt comes to your WhatsApp.</li>
+      </ol>
+      <p>The practice student is not counted in your totals, in <b>Remind All Pending</b> or in your backup.</p>
+      <p>When you are done, tap <b>Delete practice student</b> on its card.</p>
+      <p>Just want a quick look? Tap <b>Or just see an example reminder</b>. You will see the WhatsApp message that parents get. Nothing is sent.</p>
     </div>
   </details>
 
@@ -192,10 +201,11 @@
       <button type="button" class="vidbtn" data-v="get-started-list">▶ Watch video (22 sec)</button>
       <p>At the top you will see a short list:</p>
       <ul>
+        <li>Try it on yourself (practice student). New registers only.</li>
         <li>Add 3 students</li>
         <li>Send your first reminder</li>
       </ul>
-      <p>Each step gets a tick ✓ when you do it. When both are done, the list goes away.</p>
+      <p>Each step gets a tick ✓ when you do it. When all are done, the list goes away. The practice student does not count as one of your 3 students.</p>
     </div>
   </details>
 
@@ -647,7 +657,8 @@ document.addEventListener('click', function (e) {
   var v = document.createElement('video');
   v.className = 'vid';
   v.src = 'videos/' + b.getAttribute('data-v') + '.mp4';
-  v.controls = true; v.autoplay = true; v.muted = true; v.playsInline = true;
+  // A video marked data-sound="1" has a voice-over, so it plays with sound (the tap allows it).
+  v.controls = true; v.autoplay = true; v.muted = b.getAttribute('data-sound') !== '1'; v.playsInline = true;
   v.setAttribute('playsinline', '');
   b.replaceWith(v);
   var p = v.play(); if (p && p.catch) p.catch(function () {});

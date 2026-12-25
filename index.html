@@ -99,7 +99,7 @@ async function callApi(action, payload) {
 // server, and if they differ it shows an "Update now" bar, because an
 // installed app (Play Store or home-screen) has no refresh button and
 // can keep showing an old version until it is fully closed.
-const APP_VERSION = '2026-12-23-1';
+const APP_VERSION = '2026-12-24-1';
 // NEW Dec 23 2026: Google Play listing of this same app (Trusted Web
 // Activity, package in.tuitionkhata.twa). Used by the "Get it on Google
 // Play" badge on the landing screen and the one-time "Rate us" card.
@@ -320,6 +320,14 @@ function App() {
   const [members, setMembers] = useState([]);
   const [payments, setPayments] = useState({});
   const [showAdd, setShowAdd] = useState(false);
+  // NEW Dec 24 2026: true while the Add Student form is open for the
+  // practice student (the tutor's own WhatsApp number, to try the app on
+  // themselves before using it with real parents).
+  const [addingPractice, setAddingPractice] = useState(false);
+  // Bumped when a practice step is done, so the practice card re-draws.
+  const [practiceTick, setPracticeTick] = useState(0);
+  // Open while the practice-student video (with voice) is playing.
+  const [showPracticeVideo, setShowPracticeVideo] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
   const [viewMode, setViewMode] = useState('cards');
   const [markPaidFor, setMarkPaidFor] = useState(null);
@@ -523,8 +531,11 @@ function App() {
   // CHANGED: addMember now notices when this was the tutor's first-ever
   // student (members.length was 0 before this add) and, if so, opens
   // the "add the rest of your class" prompt instead of just closing.
-  async function addMember(name, phone, fee, joinedMonth, photo, studentClass, parentName) {
-    const wasFirstStudent = members.length === 0;
+  async function addMember(name, phone, fee, joinedMonth, photo, studentClass, parentName, isPractice) {
+    // CHANGED Dec 24 2026: the practice student never counts as the first
+    // real student (no "add the rest of your class" prompt, no
+    // first_member_added_at).
+    const wasFirstStudent = !isPractice && members.filter(function(m) { return !m.is_practice; }).length === 0;
     // CHANGED: goes through the server-side function now, which also
     // records first_member_added_at itself when wasFirstStudent is
     // true — same "only ever set once" guard as before, just running
@@ -533,11 +544,16 @@ function App() {
       tutor_id: tutorId, session_token: localStorage.getItem('session_token'),
       name: name, phone: phone, fee: fee, joined_month: joinedMonth,
       photo: photo, student_class: studentClass, parent_name: parentName,
-      was_first_student: wasFirstStudent,
+      was_first_student: wasFirstStudent, is_practice: !!isPractice,
     });
     if (res.error) { return res.error; }
     setMembers(members.concat([res.member]));
     setShowAdd(false);
+    setAddingPractice(false);
+    if (isPractice) {
+      try { localStorage.removeItem('tk_practice_reminder'); localStorage.removeItem('tk_practice_receipt'); } catch (e) {}
+      if (!profile.practice_added_at) setProfile(Object.assign({}, profile, { practice_added_at: new Date().toISOString() }));
+    }
     if (wasFirstStudent) { setJustAddedFirst(res.member.name); }
     return null;
   }
@@ -688,6 +704,13 @@ function App() {
     // fire-and-forget way as last_active_at in loadData(). Guarded so it
     // only ever gets set once, and only from a real member (sendReminder
     // is never called for the sample/example student).
+    // NEW Dec 24 2026: a reminder to the practice student only ticks the
+    // practice card's step; it is not the tutor's first real reminder.
+    if (member.is_practice) {
+      try { localStorage.setItem('tk_practice_reminder', member.id); } catch (e) {}
+      setPracticeTick(function(n) { return n + 1; });
+      return;
+    }
     if (!profile.first_reminder_sent_at) {
       const now = new Date().toISOString();
       setProfile(Object.assign({}, profile, { first_reminder_sent_at: now }));
@@ -745,7 +768,7 @@ function App() {
   }
   function exportCSV() {
     const rows = [['Student Name', 'Phone', 'Class', 'Parent Name', 'Fee', 'Month', 'Status', 'Paid On']];
-    members.forEach(function(m) {
+    members.filter(function(m) { return !m.is_practice; }).forEach(function(m) {
       studentMonths(m).forEach(function(mk) {
         const p = payments[m.id + '_' + mk];
         const isPaid = !!(p && p.paid);
@@ -814,6 +837,10 @@ function App() {
     const digits = member.phone.replace(/\D/g, '');
     const waPhone = digits.length === 10 ? '91' + digits : digits;
     window.open('https://wa.me/' + waPhone + '?text=' + encodeURIComponent(msg), '_blank');
+    if (member.is_practice) {
+      try { localStorage.setItem('tk_practice_receipt', member.id); } catch (e) {}
+      setPracticeTick(function(n) { return n + 1; });
+    }
   }
   // NEW: deletes a student for good, together with all of their
   // payment records (the payments table is set to delete a student's
@@ -849,6 +876,19 @@ function App() {
     );
   }
   const errorBox = error ? h('div', { style: { color: COLORS.redInk }, className: 'text-sm mb-4' }, error) : null;
+  // NEW Dec 24 2026: the practice student is a real saved row (is_practice
+  // = true) so every button works on it, but it is left out of the
+  // totals, Remind All, the backup, the Get started count and the rating
+  // card. realMembers is every other student.
+  const realMembers = members.filter(function(m) { return !m.is_practice; });
+  const practiceMember = members.find(function(m) { return m.is_practice; }) || null;
+  function openPracticeForm() { setAddingPractice(true); setShowAdd(true); }
+  async function deletePractice() {
+    if (!practiceMember) return;
+    if (!window.confirm('Delete the practice student?\n\nYour real students are not touched.')) return;
+    const errMsg = await deleteMember(practiceMember.id);
+    if (errMsg) alert(errMsg);
+  }
   // CHANGED (Phase 1 activation fix): a first-time tutor used to see a
   // bare "No entries yet" box — real value (a WhatsApp + UPI reminder)
   // was invisible until they'd already added a real student and a real
@@ -856,30 +896,82 @@ function App() {
   // (never saved to Supabase — see SAMPLE_MEMBER above) with a working
   // "See what a reminder looks like" preview, so the "aha" moment is
   // visible in under two minutes, before they've typed anything in.
+  // CHANGED Dec 24 2026 (Neeraj's idea): the empty register no longer
+  // shows the made-up example student (Aarav Mehta). It now offers a
+  // practice student with the tutor's own WhatsApp number, so they can
+  // send themselves a real reminder, see the parent's pay page, mark it
+  // paid and get the receipt, before using it with real parents. The old
+  // example reminder preview is still one tap away.
   const emptyState = h('div', { className: 'mb-5' },
-    h('p', { style: { color: COLORS.inkSoft }, className: 'text-xs mb-2' },
-      'Here’s an example of how a student looks in your register:'
-    ),
-    h('div', { style: { backgroundColor: COLORS.paperLight, borderColor: COLORS.border }, className: 'rounded-lg border border-dashed p-4' },
-      h('div', { className: 'flex items-start justify-between mb-1' },
-        h('div', null,
-          h('p', { className: 'font-semibold text-[15px]' }, SAMPLE_MEMBER.name),
-          h('p', { style: { color: COLORS.inkSoft }, className: 'text-xs mt-0.5' }, SAMPLE_MEMBER.student_class + ' • Example — not a real student')
-        ),
-        h(Stamp, { paid: false, label: '1 month due' })
-      ),
-      h('p', { style: { fontFamily: "'IBM Plex Mono', monospace" }, className: 'text-lg font-medium mt-2 mb-3' },
-        '₹' + SAMPLE_MEMBER.fee.toLocaleString('en-IN'),
-        h('span', { style: { color: COLORS.inkSoft }, className: 'text-xs font-normal font-sans' }, ' / month')
+    h('div', { style: { backgroundColor: COLORS.paperLight, borderColor: COLORS.ink }, className: 'rounded-lg border-2 border-dashed p-4' },
+      h('p', { style: { fontFamily: "'Arvo', serif" }, className: 'font-bold text-[15px] mb-1' }, '🙋 Try it on yourself first'),
+      h('p', { style: { color: COLORS.inkSoft }, className: 'text-xs leading-relaxed mb-3' },
+        'Add a practice student with your own WhatsApp number. Send yourself a fee reminder, see the page parents see, mark it paid and get the receipt. Nothing goes to any parent.'
       ),
       h('button', {
-        onClick: () => setShowSamplePreview(true),
+        onClick: openPracticeForm,
+        style: { backgroundColor: COLORS.ink, color: COLORS.paperLight },
+        className: 'w-full rounded-md py-2.5 text-sm font-medium'
+      }, '+ Add a practice student'),
+      h('button', {
+        onClick: () => setShowPracticeVideo(true),
         style: { borderColor: COLORS.ink, color: COLORS.ink },
-        className: 'w-full border rounded-md py-2 text-xs font-medium'
-      }, '👀 See what a reminder looks like'),
-      h('p', { style: { color: COLORS.inkSoft }, className: 'text-[11px] mt-2 text-center' }, 'This example disappears the moment you add your first real student below.')
+        className: 'w-full border rounded-md py-2 text-xs font-medium mt-2'
+      }, '▶ Watch how it works (1 min, with voice)'),
+      h('p', { style: { color: COLORS.inkSoft }, className: 'text-[11px] mt-2 text-center' }, 'Takes 2 minutes. You can delete it any time.'),
+      h('button', {
+        onClick: () => setShowSamplePreview(true),
+        style: { color: COLORS.inkSoft },
+        className: 'w-full text-[11px] mt-2 underline'
+      }, 'Or just see an example reminder')
     )
   );
+  // NEW Dec 24 2026: the steps shown inside the practice student's card.
+  // Ticks: reminder and receipt are kept on this phone when tapped; Mark
+  // Paid is read from the saved payments.
+  function practiceGuide(m) {
+    let remDone = false, recDone = false;
+    try { remDone = localStorage.getItem('tk_practice_reminder') === m.id; recDone = localStorage.getItem('tk_practice_receipt') === m.id; } catch (e) {}
+    const paidDone = studentMonths(m).some(function(mk) { const p = payments[m.id + '_' + mk]; return !!(p && p.paid); });
+    const hasUpi = profile.upi_id && profile.upi_id.trim().length > 0;
+    const steps = [
+      { done: remDone, text: 'Tap Remind on WhatsApp. Your own chat opens. Send the message to yourself.',
+        sub: hasUpi ? 'Then tap the "Pay here" link in it to see the page parents see. Don’t pay: it is your own UPI ID.' : 'Tip: add your UPI ID (⋯ → Edit profile) and the message gets a pay link for parents.' },
+      { done: paidDone, text: 'Tap Mark Paid, as if the parent has paid.' },
+      { done: recDone, text: 'Tap View history, then Send receipt. The receipt comes to your WhatsApp.' },
+    ];
+    const allDone = steps.every(function(s) { return s.done; });
+    return h('div', { style: { borderColor: COLORS.border }, className: 'mt-3 pt-3 border-t' },
+      allDone
+        ? h('p', { style: { color: COLORS.greenInk }, className: 'text-sm font-medium mb-2' }, '🎉 Done! This is exactly what your parents will get. Now add your real students.')
+        : h('div', { className: 'flex items-center justify-between mb-2' },
+            h('p', { className: 'text-xs font-medium' }, 'Try these on yourself:'),
+            h('button', { onClick: () => setShowPracticeVideo(true), style: { color: COLORS.inkSoft }, className: 'text-[11px] underline' }, '▶ Watch video')
+          ),
+      allDone ? null : h('div', { className: 'space-y-2 mb-2' },
+        steps.map(function(st, i) {
+          return h('div', { key: i, className: 'flex items-start gap-2 text-xs' },
+            h('span', { style: { color: st.done ? COLORS.greenInk : COLORS.inkSoft }, className: 'mt-px' }, st.done ? '✓' : (i + 1) + '.'),
+            h('div', null,
+              h('p', { style: st.done ? { color: COLORS.inkSoft, textDecoration: 'line-through' } : {} }, st.text),
+              (!st.done && st.sub) ? h('p', { style: { color: COLORS.inkSoft }, className: 'text-[11px] mt-0.5' }, st.sub) : null
+            )
+          );
+        })
+      ),
+      (!allDone && paidDone && !remDone) ? h('p', { style: { color: COLORS.inkSoft }, className: 'text-[11px] mb-2' }, 'Marked paid before sending the reminder? Tap View history, then Undo, to try the reminder.') : null,
+      allDone ? h('button', {
+        onClick: () => { setAddingPractice(false); setShowAdd(true); },
+        style: { backgroundColor: COLORS.ink, color: COLORS.paperLight },
+        className: 'w-full rounded-md py-2 text-xs font-medium mb-2'
+      }, '+ Add your first real student') : null,
+      h('button', {
+        onClick: deletePractice,
+        style: { color: COLORS.inkSoft },
+        className: 'text-[11px] underline'
+      }, 'Delete practice student')
+    );
+  }
   // NEW (Phase 1 activation fix): a short "Get started" checklist —
   // add 3 students, then send a first reminder — shown until both are
   // done, then it disappears on its own. members.length only ever counts
@@ -888,7 +980,7 @@ function App() {
   // sendReminder() above.
   // NEW Dec 23 2026: one-time "Rate us on Play Store" card (see
   // RATE_MIN_PAID above). Counts only fees the tutor really marked paid.
-  const paidCount = Object.keys(payments).filter(function(k) { return payments[k] && payments[k].paid; }).length;
+  const paidCount = Object.keys(payments).filter(function(k) { return payments[k] && payments[k].paid && !(practiceMember && payments[k].member_id === practiceMember.id); }).length;
   let rateHidden = true;
   try {
     const st = localStorage.getItem('tk_rate_state') || '';
@@ -925,10 +1017,16 @@ function App() {
       }, 'No thanks')
     )
   ) : null;
-  const activationSteps = profile ? [
-    { label: 'Add 3 students', sub: members.length + ' of 3 added', done: members.length >= 3 },
-    { label: 'Send your first reminder', done: !!profile.first_reminder_sent_at },
-  ] : [];
+  // CHANGED Dec 24 2026: counts only real students, and a new tutor (or
+  // anyone who has tried the practice student) also sees the practice step.
+  const activationSteps = profile ? [].concat(
+    (profile.practice_added_at || practiceMember || realMembers.length === 0)
+      ? [{ label: 'Try it on yourself (practice student)', done: !!(profile.practice_added_at || practiceMember) }] : [],
+    [
+      { label: 'Add 3 students', sub: realMembers.length + ' of 3 added', done: realMembers.length >= 3 },
+      { label: 'Send your first reminder', done: !!profile.first_reminder_sent_at },
+    ]
+  ) : [];
   const isActivated = activationSteps.length > 0 && activationSteps.every(function(s) { return s.done; });
   const checklistCard = (profile && !isActivated) ? h('div', {
     style: { backgroundColor: COLORS.paperLight, borderColor: COLORS.border },
@@ -946,7 +1044,7 @@ function App() {
       })
     )
   ) : null;
-  const filteredMembers = members.filter(function(m) {
+  const filteredMembers = members.slice().sort(function(a, b) { return (b.is_practice ? 1 : 0) - (a.is_practice ? 1 : 0); }).filter(function(m) {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
     return (m.name && m.name.toLowerCase().indexOf(q) >= 0) ||
@@ -980,7 +1078,7 @@ function App() {
           );
         })
       ) : null;
-      return h('div', { key: m.id, style: { backgroundColor: COLORS.paperLight, borderColor: COLORS.border }, className: 'rounded-lg border p-4' },
+      return h('div', { key: m.id, style: { backgroundColor: COLORS.paperLight, borderColor: m.is_practice ? COLORS.ink : COLORS.border }, className: 'rounded-lg p-4 ' + (m.is_practice ? 'border-2 border-dashed' : 'border') },
         h('div', { className: 'flex items-start justify-between mb-1' },
           h('div', { className: 'flex items-center gap-3' },
             m.photo ? h('img', { src: m.photo, className: 'w-10 h-10 rounded-full object-cover', style: { border: '1px solid ' + COLORS.border } }) : null,
@@ -989,6 +1087,7 @@ function App() {
                 h('p', { className: 'font-semibold text-[15px]' }, m.name),
                 h('button', { onClick: () => setEditingMember(m), style: { color: COLORS.inkSoft }, className: 'text-xs hover:underline' }, 'Edit')
               ),
+              m.is_practice ? h('p', { style: { color: COLORS.inkSoft }, className: 'text-[11px] font-medium uppercase tracking-wide mt-0.5' }, 'Practice • messages come to you') : null,
               h('p', { style: { fontFamily: "'IBM Plex Mono', monospace", color: COLORS.inkSoft }, className: 'text-xs mt-0.5' }, (m.phone ? '+91 ' + m.phone : 'No parent number yet')),
               (m.student_class || m.parent_name) ? h('p', { style: { color: COLORS.inkSoft }, className: 'text-xs mt-0.5' },
                 [m.student_class, m.parent_name].filter(Boolean).join(' • ')
@@ -1021,7 +1120,8 @@ function App() {
           style: { color: COLORS.inkSoft },
           className: 'text-xs mt-3 hover:underline'
         }, isExpanded ? 'Hide history' : 'View history'),
-        historyPanel
+        historyPanel,
+        m.is_practice ? practiceGuide(m) : null
       );
     })
   );
@@ -1043,7 +1143,7 @@ function App() {
               h('div', { className: 'flex items-center gap-2' },
                 m.photo ? h('img', { src: m.photo, className: 'w-6 h-6 rounded-full object-cover', style: { border: '1px solid ' + COLORS.border } }) : null,
                 h('div', null,
-                  h('div', { className: 'font-medium' }, m.name),
+                  h('div', { className: 'font-medium' }, m.name, m.is_practice ? h('span', { style: { color: COLORS.inkSoft }, className: 'text-[11px] font-normal' }, ' (practice)') : null),
                   h('div', { style: { color: COLORS.inkSoft, fontFamily: "'IBM Plex Mono', monospace" }, className: 'text-xs' }, (m.phone ? '+91 ' + m.phone : 'No parent number yet'))
                 )
               )
@@ -1059,17 +1159,17 @@ function App() {
       )
     )
   );
-  const pendingCount = members.filter(m => outstandingMonths(m, payments).length > 0).length;
+  const pendingCount = realMembers.filter(m => outstandingMonths(m, payments).length > 0).length;
   const thisMonthKey = monthKey(new Date());
   let collectedThisMonth = 0, pendingThisMonth = 0;
-  members.forEach(function(m) {
+  realMembers.forEach(function(m) {
     if (studentMonths(m).indexOf(thisMonthKey) >= 0) {
       const p = payments[m.id + '_' + thisMonthKey];
       if (p && p.paid) collectedThisMonth += Number(m.fee);
       else pendingThisMonth += Number(m.fee);
     }
   });
-  const summaryLine = members.length > 0 ? h('div', {
+  const summaryLine = realMembers.length > 0 ? h('div', {
     style: { backgroundColor: COLORS.paperLight, borderColor: COLORS.border },
     className: 'rounded-lg border px-4 py-3 mb-4 flex items-center justify-between text-sm'
   },
@@ -1080,11 +1180,11 @@ function App() {
     pendingThisMonth > 0 ? h('span', { style: { fontFamily: "'IBM Plex Mono', monospace", color: COLORS.redInk } }, '₹' + pendingThisMonth.toLocaleString('en-IN') + ' pending') : null
   ) : null;
   const remindAllButton = pendingCount > 0 ? h('button', {
-    onClick: () => setRemindQueue(members.filter(m => outstandingMonths(m, payments).length > 0)),
+    onClick: () => setRemindQueue(realMembers.filter(m => outstandingMonths(m, payments).length > 0)),
     style: { backgroundColor: COLORS.redInk, color: COLORS.paperLight },
     className: 'w-full rounded-lg py-2.5 text-sm font-medium mb-4'
   }, '💬 Remind All Pending (' + pendingCount + ')') : null;
-  const searchBox = members.length > 5 ? h('input', {
+  const searchBox = realMembers.length > 5 ? h('input', {
     value: searchQuery,
     onChange: e => setSearchQuery(e.target.value),
     placeholder: 'Search by name, class, or parent…',
@@ -1109,7 +1209,7 @@ function App() {
         errorBox,
         checklistCard,
         rateCard,
-        members.length === 0 ? emptyState : h(React.Fragment, null,
+        (realMembers.length === 0 && !practiceMember) ? emptyState : h(React.Fragment, null,
           summaryLine,
           remindAllButton,
           searchBox,
@@ -1156,7 +1256,7 @@ function App() {
               style: { backgroundColor: COLORS.paperLight, borderColor: COLORS.border },
               className: 'absolute right-0 top-10 w-44 rounded-lg border shadow-lg z-50 overflow-hidden'
             },
-              members.length > 0 ? h('button', {
+              realMembers.length > 0 ? h('button', {
                 onClick: () => { exportCSV(); setShowMenu(false); },
                 style: { color: COLORS.ink },
                 className: 'w-full text-left px-4 py-2.5 text-sm hover:bg-black/5'
@@ -1238,7 +1338,13 @@ function App() {
     // fee, so AddMemberModal can pre-fill it — most tutors charge the
     // same or similar fee across a class, so this saves re-typing it
     // for every single student.
-    showAdd ? h(AddMemberModal, { onClose: () => setShowAdd(false), onAdd: addMember, colors: COLORS, defaultFee: members.length ? String(members[members.length - 1].fee) : '' }) : null,
+    // CHANGED Dec 24 2026: practice mode fills the form with the tutor's
+    // own WhatsApp number and sample details (all can be changed).
+    showAdd ? h(AddMemberModal, {
+      onClose: () => { setShowAdd(false); setAddingPractice(false); }, onAdd: addMember, colors: COLORS,
+      defaultFee: realMembers.length ? String(realMembers[realMembers.length - 1].fee) : '',
+      practice: addingPractice && !practiceMember, tutorName: profile ? profile.name : '', tutorPhone: profile ? (profile.phone_number || '') : ''
+    }) : null,
     editingMember ? h(EditMemberModal, { member: editingMember, onClose: () => setEditingMember(null), onSave: editMember, onDelete: deleteMember, colors: COLORS }) : null,
     remindQueue ? h(RemindAllModal, { queue: remindQueue, onClose: () => setRemindQueue(null), onSend: sendReminder, colors: COLORS }) : null,
     editingProfile ? h(ProfileEditModal, { profile: profile, onClose: () => setEditingProfile(false), onSave: updateProfile, colors: COLORS }) : null,
@@ -1272,6 +1378,7 @@ function App() {
     // NEW: the "See what a reminder looks like" preview, opened from the
     // example student shown on an empty register (see emptyState above).
     (showTour && profile) ? h(TourModal, { onClose: closeTour, colors: COLORS }) : null,
+    (showPracticeVideo && profile) ? h(PracticeVideoModal, { onClose: () => setShowPracticeVideo(false), colors: COLORS }) : null,
     (showSamplePreview && profile) ? h(SamplePreviewModal, {
       message: buildSampleReminderMessage(profile.name, profile.upi_id),
       onClose: () => setShowSamplePreview(false),
@@ -1350,6 +1457,27 @@ function TourModal(props) {
       style: { backgroundColor: colors.greenInk, color: colors.paperLight },
       className: 'w-full max-w-md rounded-md py-2.5 text-sm font-medium mt-3'
     }, 'Start using Tuition Khata') : null
+  );
+}
+// NEW Dec 24 2026: the practice-student video, with voice. It starts with
+// sound because the tutor tapped a button to open it; Close is always shown.
+function PracticeVideoModal(props) {
+  const onClose = props.onClose, colors = props.colors;
+  return h('div', { style: { backgroundColor: colors.ink, zIndex: 60 }, className: 'fixed inset-0 flex flex-col items-center p-3' },
+    h('div', { className: 'w-full max-w-md flex items-center justify-between mb-2' },
+      h('p', { style: { color: colors.paperLight, fontFamily: "'Arvo', serif" }, className: 'font-bold text-sm' }, 'Try it on yourself'),
+      h('button', {
+        onClick: onClose,
+        style: { color: colors.ink, backgroundColor: colors.paperLight },
+        className: 'rounded-full px-4 py-1.5 text-sm font-semibold'
+      }, 'Close')
+    ),
+    h('video', {
+      src: 'videos/practice-student.mp4', poster: 'videos/practice-student-poster.jpg',
+      autoPlay: true, playsInline: true, controls: true,
+      style: { flex: '1 1 auto', minHeight: 0, maxWidth: '100%', borderRadius: '8px' },
+      className: 'w-auto'
+    })
   );
 }
 function SamplePreviewModal(props) {
@@ -2075,16 +2203,17 @@ function PaymentQrModal(props) {
 }
 function AddMemberModal(props) {
   const onClose = props.onClose, onAdd = props.onAdd, colors = props.colors;
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const practice = !!props.practice;
+  const [name, setName] = useState(practice ? 'Practice Student' : '');
+  const [phone, setPhone] = useState(practice ? String(props.tutorPhone || '').replace(/\D/g, '').slice(-10) : '');
   // NEW: pre-filled with the last student's fee (if any) instead of
   // blank, so adding the rest of a class is usually one tap, not a
   // typed number each time. Still fully editable per student.
-  const [fee, setFee] = useState(props.defaultFee || '');
+  const [fee, setFee] = useState(practice ? '500' : (props.defaultFee || ''));
   const [joinedMonth, setJoinedMonth] = useState(monthKey(new Date()));
   const [photo, setPhoto] = useState(null);
-  const [studentClass, setStudentClass] = useState('');
-  const [parentName, setParentName] = useState('');
+  const [studentClass, setStudentClass] = useState(practice ? 'Class 5' : '');
+  const [parentName, setParentName] = useState(practice ? (props.tutorName || '') : '');
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState('');
   const photoInputRef = useRef(null);
@@ -2094,7 +2223,8 @@ function AddMemberModal(props) {
   // number in hand. Now optional here (same pattern as Edit Profile),
   // so a tutor can log their whole class fast and fill in numbers later,
   // whenever they're ready to actually send that student a reminder.
-  const canAdd = name.trim().length > 1 && Number(fee) > 0 && (phone.length === 0 || phoneValid);
+  // A practice student needs a number, so the messages have somewhere to go.
+  const canAdd = name.trim().length > 1 && Number(fee) > 0 && (practice ? phoneValid : (phone.length === 0 || phoneValid));
   async function handlePhotoChange(file) {
     if (!file) return;
     try { const compressed = await compressPhoto(file); setPhoto(compressed); } catch (e) {}
@@ -2102,7 +2232,7 @@ function AddMemberModal(props) {
   async function handleSubmit() {
     setSubmitting(true);
     setLocalError('');
-    const errMsg = await onAdd(name.trim(), phone, fee, joinedMonth, photo, studentClass.trim(), parentName.trim());
+    const errMsg = await onAdd(name.trim(), phone, fee, joinedMonth, photo, studentClass.trim(), parentName.trim(), practice);
     setSubmitting(false);
     if (errMsg) setLocalError(errMsg);
   }
@@ -2118,9 +2248,12 @@ function AddMemberModal(props) {
     // height and scrolling internally on every screen size fixes that.
     h('div', { style: { backgroundColor: colors.paperLight }, className: 'w-full max-w-md lg:max-w-sm max-h-[85vh] overflow-y-auto rounded-xl p-5' },
       h('div', { className: 'flex items-center justify-between mb-4' },
-        h('p', { style: { fontFamily: "'Arvo', serif" }, className: 'font-bold' }, 'New entry'),
+        h('p', { style: { fontFamily: "'Arvo', serif" }, className: 'font-bold' }, practice ? 'Practice student' : 'New entry'),
         h('button', { onClick: onClose }, '✕')
       ),
+      practice ? h('div', { style: { backgroundColor: colors.paper, borderColor: colors.border }, className: 'rounded-md border px-3 py-2.5 mb-4' },
+        h('p', { className: 'text-xs leading-relaxed' }, 'This student is only for practice. We put in your own WhatsApp number, so every message comes to you, not to a parent. Change anything you like.')
+      ) : null,
       h('div', { className: 'flex justify-center mb-4' },
         h('input', { ref: photoInputRef, type: 'file', accept: 'image/*', className: 'hidden', onChange: e => handlePhotoChange(e.target.files[0]) }),
         h('button', {
@@ -2131,7 +2264,7 @@ function AddMemberModal(props) {
       ),
       h('label', { className: 'block text-xs font-medium mb-1' }, 'Student name'),
       h('input', { value: name, onChange: e => setName(e.target.value), placeholder: 'e.g. Aarav Mehta', style: { borderColor: colors.border }, className: 'w-full border rounded-md px-3 py-2 text-sm mb-3 bg-white/60' }),
-      h('label', { className: 'block text-xs font-medium mb-1' }, "Parent's WhatsApp number (optional — add later if you don't have it yet)"),
+      h('label', { className: 'block text-xs font-medium mb-1' }, practice ? 'WhatsApp number (your own, so messages come to you)' : "Parent's WhatsApp number (optional — add later if you don't have it yet)"),
       h('div', { className: 'flex items-center gap-2 mb-1' },
         h('span', { style: { color: colors.inkSoft }, className: 'text-sm' }, '+91'),
         h('input', { value: phone, onChange: e => setPhone(e.target.value.replace(/\D/g,'').slice(0,10)), placeholder: '10-digit number', style: { borderColor: colors.border }, className: 'flex-1 border rounded-md px-3 py-2 text-sm bg-white/60' })
@@ -2155,7 +2288,7 @@ function AddMemberModal(props) {
         onClick: handleSubmit,
         style: { backgroundColor: colors.ink, color: colors.paperLight, opacity: (canAdd && !submitting) ? 1 : 0.5 },
         className: 'w-full rounded-md py-2.5 text-sm font-medium'
-      }, submitting ? 'Adding…' : 'Add to register')
+      }, submitting ? 'Adding…' : (practice ? 'Add practice student' : 'Add to register'))
     )
   );
 }
